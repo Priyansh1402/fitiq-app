@@ -1,0 +1,2404 @@
+<title>FitIQ | AI Gym & Physique Transformation Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for Rest Timer Audio Chime -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide number input arrows for cleaner gym floor inputs */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        .set-row-completed {
+            background-color: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.25); }
+            50% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.55); }
+        }
+        .ai-glow {
+            animation: pulseGlow 3s infinite;
+        }
+        .typing-dot {
+            animation: bounceDot 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-28">
+
+    <!-- Top Header & Live Workout Status -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+        <div class="max-w-3xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">Fit<span class="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">IQ</span></h1>
+                        <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-[9px] font-extrabold text-cyan-300 uppercase tracking-wider shadow-sm shadow-cyan-500/10">AI Coach</span>
+                    </div>
+                    <p id="headerSubtitle" class="text-[11px] text-slate-400 font-medium mt-0.5">4-Day Upper / Lower Split</p>
+                </div>
+            </div>
+
+            <!-- Live Session Timer, Profile Quick Pill & Backup Controls -->
+            <div class="flex items-center gap-2">
+                <button onclick="switchTab('profile')" id="headerGoalBadge" class="hidden sm:flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-400 transition" title="View Physique Goal & Macros">
+                    <span>🎯</span>
+                    <span id="headerGoalText">Set Goal</span>
+                </button>
+                <div id="sessionTimerBadge" class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-xl text-xs font-mono text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="sessionDurationDisplay">00:00</span>
+                </div>
+                <button onclick="openBackupModal()" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition" title="Export / Import Backup">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4">
+        
+        <!-- Navigation Tabs (4 Tabs: Workout, AI Coach, Progress & History, Profile & Goals) -->
+        <nav class="grid grid-cols-4 gap-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-5">
+            <button onclick="switchTab('workout')" id="tab-workout" class="tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-500 text-slate-950 shadow-md">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                <span>Workout</span>
+            </button>
+            <button onclick="switchTab('ai')" id="tab-ai" class="tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+                <span>AI Coach</span>
+            </button>
+            <button onclick="switchTab('progress')" id="tab-progress" class="tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                <span>Progress</span>
+            </button>
+            <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white relative">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+                <span>Profile</span>
+                <span id="profileDotIndicator" class="hidden w-2 h-2 rounded-full bg-amber-400 absolute top-1.5 right-1.5"></span>
+            </button>
+        </nav>
+
+        <!-- ==================== VIEW 1: TODAY'S WORKOUT ==================== -->
+        <section id="view-workout" class="space-y-5">
+            
+            <!-- Contextual AI Workout Coach Strip -->
+            <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-emerald-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+                        ✨
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-white" id="workoutAiHeadline">AI Coach Ready • Personalized to Your Physique Goal</p>
+                        <p class="text-[11px] text-slate-400" id="workoutAiSubtext">Complete your profile or ask AI to tailor exercises, sets & rest times.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="askAiFromWorkout()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 transition">
+                        Ask AI Tips
+                    </button>
+                    <button onclick="tailorWorkoutWithAI()" id="tailorRoutineBtn" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition flex items-center gap-1">
+                        <span>⚡ AI Tailor Split</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Day Selector Pills -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="daySelectorContainer">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Active Day Banner & Quick Stats -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="activeDayBadge" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold uppercase tracking-wider">Day 1</span>
+                        <span id="activeDayFocus" class="text-xs text-slate-400 font-medium">Strength & Compound Focus</span>
+                    </div>
+                    <h2 id="activeDayTitle" class="text-xl font-extrabold text-white mt-1">Upper Body A</h2>
+                </div>
+                <div class="flex items-center gap-3 bg-slate-950/70 px-3.5 py-2.5 rounded-xl border border-slate-800/80">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Completed Sets</p>
+                        <p id="liveSetsProgress" class="text-base font-mono font-bold text-emerald-400">0 / 19</p>
+                    </div>
+                    <div class="h-7 w-px bg-slate-800"></div>
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Session Volume</p>
+                        <p id="liveVolumeProgress" class="text-base font-mono font-bold text-amber-400">0 kg</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Warm-up Checklist Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <button onclick="toggleWarmupAccordion()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+                        </span>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Warm-Up Protocol (5–8 mins)</h3>
+                            <p id="warmupStatusText" class="text-xs text-slate-400">0 of 4 completed</p>
+                        </div>
+                    </div>
+                    <svg id="warmupChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="warmupChecklistBody" class="px-4 pb-4 pt-1 border-t border-slate-800/70 space-y-2">
+                    <!-- Warmup items injected by JS -->
+                </div>
+            </div>
+
+            <!-- Exercises List -->
+            <div id="exercisesContainer" class="space-y-4">
+                <!-- Exercise cards injected by JS -->
+            </div>
+
+            <!-- Add Custom Exercise Button -->
+            <button onclick="openAddExerciseModal()" class="w-full py-3.5 rounded-2xl border-2 border-dashed border-slate-700 hover:border-emerald-500/60 hover:bg-slate-900/60 text-slate-300 hover:text-emerald-400 font-semibold text-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Add Custom Exercise to This Day
+            </button>
+
+            <!-- Body Weight, Optional Cardio & Session Notes Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </span>
+                    Body Metrics, Optional Cardio & Notes
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Body Weight (kg)</label>
+                        <input type="number" step="0.1" id="inputBodyWeight" placeholder="e.g. 76.5" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Post-Workout Cardio</label>
+                        <select id="inputCardioType" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+                            <option value="None">None</option>
+                            <option value="Incline Treadmill Walk">Incline Treadmill Walk</option>
+                            <option value="Stationary Cycling">Stationary Cycling</option>
+                            <option value="Stairmaster">Stairmaster</option>
+                            <option value="Rowing Machine">Rowing Machine</option>
+                            <option value="Outdoor Run / Walk">Outdoor Run / Walk</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Cardio Duration (mins)</label>
+                        <input type="number" id="inputCardioMins" placeholder="e.g. 15" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Session Notes (Energy, Pump, Cardio Details)</label>
+                    <textarea id="inputSessionNotes" rows="2" placeholder="Felt strong on bench today, increase weight next week..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Reset or Complete Workout -->
+            <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                <button onclick="resetCurrentDayWorkout()" class="sm:w-1/3 py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white font-bold text-sm transition">
+                    Clear Inputs
+                </button>
+                <button onclick="saveCompletedWorkout()" class="sm:w-2/3 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Save Completed Workout
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: AI FITNESS & NUTRITION COACH ==================== -->
+        <section id="view-ai" class="hidden space-y-4">
+            
+            <!-- AI Coach Header & Context Summary -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/25 ai-glow">
+                            IQ
+                        </div>
+                        <div>
+                            <h2 class="text-base font-extrabold text-white">Fit<span class="text-emerald-400">IQ</span> AI Fitness & Diet Coach</h2>
+                            <p id="aiContextSummary" class="text-xs text-slate-400">Syncing your health metrics, timeline & workout logs...</p>
+                        </div>
+                    </div>
+                    <button onclick="clearAiChat()" class="text-xs text-slate-400 hover:text-white bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl transition">
+                        Clear Chat
+                    </button>
+                </div>
+
+                <!-- Smart Quick-Action Prompt Chips -->
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                    <button onclick="sendQuickAiPrompt('Generate a personalized daily meal & macro plan based on my profile, physique goal, target calories, and dietary preference. Include practical Indian & global high-protein food options.')" class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-emerald-500/15 border border-slate-800 hover:border-emerald-500/40 text-xs font-semibold text-emerald-400 transition">
+                        🥗 Personalized Diet & Macros
+                    </button>
+                    <button onclick="sendQuickAiPrompt('Evaluate my current stats, target weight, and target timeline. Is my transformation pace realistic, and what weekly milestones should I aim for?')" class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-amber-500/15 border border-slate-800 hover:border-amber-500/40 text-xs font-semibold text-amber-400 transition">
+                        📅 Am I On Track for Timeline?
+                    </button>
+                    <button onclick="sendQuickAiPrompt('Analyze my logged workout history, volume, and Personal Records. Identify any muscle group imbalances or plateaus and suggest progressive overload strategies.')" class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-sky-500/15 border border-slate-800 hover:border-sky-500/40 text-xs font-semibold text-sky-400 transition">
+                        📊 Analyze My Progress & PRs
+                    </button>
+                    <button onclick="sendQuickAiPrompt('Review my injuries/limitations in my profile and recommend safe, high-hypertrophy exercise substitutions in my 4-Day Upper/Lower split.')" class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-rose-500/15 border border-slate-800 hover:border-rose-500/40 text-xs font-semibold text-rose-400 transition">
+                        🩹 Injury-Safe Alternatives
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages Feed -->
+            <div id="aiChatMessages" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-3 min-h-[340px] max-h-[460px] overflow-y-auto">
+                <!-- Messages injected by JS -->
+            </div>
+
+            <!-- Chat Input Form -->
+            <form onsubmit="handleAiChatSubmit(event)" class="flex gap-2">
+                <input type="text" id="aiChatInput" placeholder="Ask about workouts, form, protein intake, fat loss, recovery..." class="flex-1 bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-2xl px-4 py-3 text-sm text-white outline-none">
+                <button type="submit" id="aiSendBtn" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition flex items-center gap-1.5 shrink-0">
+                    <span>Send</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                </button>
+            </form>
+        </section>
+
+        <!-- ==================== VIEW 3: PROGRESS, PRs & HISTORY ==================== -->
+        <section id="view-progress" class="hidden space-y-5">
+            
+            <!-- Transformation Timeline Progress Card -->
+            <div id="transformationTrackerCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Body Weight vs Target Trajectory Chart (Inline SVG) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white">Body Weight Trajectory (kg)</h3>
+                        <p class="text-xs text-slate-400">Logged weight vs. your physique target goal</p>
+                    </div>
+                    <span id="weightGoalPill" class="px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/30 text-xs font-mono font-bold text-sky-400">Target: -- kg</span>
+                </div>
+                <div id="bodyWeightSvgContainer" class="w-full h-44 bg-slate-950/60 rounded-xl border border-slate-800/80 p-2 flex items-center justify-center">
+                    <!-- Inline SVG Chart -->
+                </div>
+            </div>
+
+            <!-- Exercise Strength Progression Chart (Inline SVG) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white">Lift Strength Progression</h3>
+                        <p class="text-xs text-slate-400">Top working weight (kg) & estimated 1RM</p>
+                    </div>
+                    <select id="progressExerciseSelect" onchange="renderProgressView()" class="bg-slate-950 border border-slate-700 text-white text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-emerald-500">
+                        <!-- Options injected by JS -->
+                    </select>
+                </div>
+                <div id="exerciseSvgContainer" class="w-full h-48 bg-slate-950/60 rounded-xl border border-slate-800/80 p-2 flex items-center justify-center">
+                    <!-- Inline SVG Chart -->
+                </div>
+            </div>
+
+            <!-- Personal Records (PRs) Wall -->
+            <div class="space-y-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <span class="text-amber-400">🏆</span> Personal Records (All-Time PRs)
+                </h3>
+                <div id="prGridContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- PR cards injected by JS -->
+                </div>
+            </div>
+
+            <!-- Workout History Log -->
+            <div class="space-y-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-extrabold text-white">Completed Workout History</h3>
+                        <p class="text-xs text-slate-400">Your logged sessions & volume records</p>
+                    </div>
+                    <span id="historyCountBadge" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono font-bold text-emerald-400">0 Sessions</span>
+                </div>
+                <div id="historyListContainer" class="space-y-3">
+                    <!-- History cards injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: PERSONAL HEALTH & PHYSIQUE GOALS PROFILE ==================== -->
+        <section id="view-profile" class="hidden space-y-5">
+            
+            <!-- Calculated Metabolic & Macro Dashboard -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-850 border border-emerald-500/30 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Smart Physiology Engine</span>
+                        <h2 class="text-lg font-extrabold text-white">Your Daily Calorie & Macro Targets</h2>
+                    </div>
+                    <span id="bmiBadge" class="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono font-bold text-slate-300">BMI: --</span>
+                </div>
+
+                <!-- 4 Key Metric Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Daily Target</p>
+                        <p id="metricCalories" class="text-lg font-mono font-extrabold text-emerald-400 mt-0.5">-- kcal</p>
+                        <p id="metricTdee" class="text-[10px] text-slate-500 mt-0.5">TDEE: -- kcal</p>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Protein</p>
+                        <p id="metricProtein" class="text-lg font-mono font-extrabold text-amber-400 mt-0.5">-- g</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Muscle repair</p>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Carbs</p>
+                        <p id="metricCarbs" class="text-lg font-mono font-extrabold text-sky-400 mt-0.5">-- g</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Training fuel</p>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                        <p class="text-[10px] font-bold uppercase text-slate-400">Healthy Fats</p>
+                        <p id="metricFats" class="text-lg font-mono font-extrabold text-rose-400 mt-0.5">-- g</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Hormone health</p>
+                    </div>
+                </div>
+
+                <!-- Timeline Pace Banner -->
+                <div id="paceSummaryBanner" class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs">
+                    <span class="text-slate-300 font-medium" id="paceSummaryText">Fill out your height, weight, physique goal, and target weeks below to calculate your transformation roadmap.</span>
+                </div>
+            </div>
+
+            <!-- Personal Health & Physique Profile Form -->
+            <form onsubmit="saveHealthProfile(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">🧬</span>
+                    Personal Health & Physique Transformation Inputs
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Your Name</label>
+                        <input type="text" id="profName" placeholder="e.g. Aarav" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Age (years)</label>
+                        <input type="number" id="profAge" min="14" max="90" placeholder="e.g. 26" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Biological Sex</label>
+                        <select id="profGender" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Height (cm) *</label>
+                        <input type="number" step="0.5" id="profHeight" required placeholder="e.g. 175" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Current Wt (kg) *</label>
+                        <input type="number" step="0.1" id="profCurrentWeight" required placeholder="e.g. 78" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Wt (kg) *</label>
+                        <input type="number" step="0.1" id="profTargetWeight" required placeholder="e.g. 72" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Desired Physique / Primary Goal *</label>
+                        <select id="profPhysiqueGoal" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="Lean & Shredded (Fat Loss + Muscle Retention)">Lean & Shredded (Fat Loss + Muscle Retention)</option>
+                            <option value="Aesthetic Hypertrophy (Lean Muscle Gain)">Aesthetic Hypertrophy (Lean Muscle Gain)</option>
+                            <option value="Body Recomposition (Lose Fat & Build Muscle)">Body Recomposition (Lose Fat & Build Muscle)</option>
+                            <option value="Strength & Power (Maximal Lifts)">Strength & Power (Maximal Lifts)</option>
+                            <option value="Athletic & Functional Conditioning">Athletic & Functional Conditioning</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Time Period (Weeks) *</label>
+                        <div class="flex gap-2">
+                            <select id="profWeeksPreset" onchange="syncWeeksPreset()" class="w-1/2 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-2.5 py-2.5 text-sm text-white outline-none">
+                                <option value="8">8 Weeks (2 Mo)</option>
+                                <option value="12" selected>12 Weeks (3 Mo)</option>
+                                <option value="16">16 Weeks (4 Mo)</option>
+                                <option value="24">24 Weeks (6 Mo)</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                            <input type="number" id="profTargetWeeks" min="2" max="104" value="12" required class="w-1/2 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none" placeholder="Weeks">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Daily Activity Level (Outside Gym)</label>
+                        <select id="profActivity" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="1.375">Desk Job + 4x/wk Lifting (Lightly Active)</option>
+                            <option value="1.55" selected>Active Lifestyle + 4x/wk Lifting (Moderate)</option>
+                            <option value="1.725">Physical Job / High Steps + 4x/wk Lifting (Very Active)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Dietary Preference</label>
+                        <select id="profDiet" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="Vegetarian (Dairy + Plant)">Vegetarian (Paneer, Soya, Whey, Lentils)</option>
+                            <option value="Eggetarian (Eggs + Veg)">Eggetarian (Eggs + Vegetarian)</option>
+                            <option value="Non-Vegetarian">Non-Vegetarian (Chicken, Fish, Eggs, Veg)</option>
+                            <option value="Vegan (100% Plant-Based)">Vegan (100% Plant-Based)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Injuries, Pain Points, or Equipment Limitations</label>
+                    <input type="text" id="profInjuries" placeholder="e.g. Lower back stiffness, mild left shoulder impingement, no barbell..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button type="submit" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">
+                        Save Health Profile & Recalculate Targets
+                    </button>
+                    <button type="button" onclick="saveAndConsultAI()" class="py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-400 font-bold text-sm transition">
+                        ✨ Save & Get AI Roadmap
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- ==================== FLOATING REST TIMER BAR ==================== -->
+    <div id="restTimerBar" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 px-4 py-3 shadow-2xl transition-transform duration-300">
+        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="timerPulseDot" class="w-3 h-3 rounded-full bg-slate-600"></div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400" id="timerLabel">Rest Timer Ready</p>
+                    <p class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5" id="timerDisplay">01:30</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="adjustTimer(-15)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-slate-300 transition">-15s</button>
+                <button onclick="adjustTimer(15)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-slate-300 transition">+15s</button>
+                <button onclick="toggleTimerPause()" id="timerToggleBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition">
+                    Start
+                </button>
+                <button onclick="resetTimer()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Reset Timer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: INITIAL PERSONAL HEALTH ONBOARDING ==================== -->
+    <div id="onboardingModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl my-auto">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider">Welcome to FitIQ</span>
+                    <h3 class="text-xl font-extrabold text-white mt-1">Personalize Your Physique & FitIQ Coach</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Enter your body metrics & target timeline so FitIQ AI can tailor calories, macros, and workouts.</p>
+                </div>
+                <button onclick="closeOnboardingModal()" class="text-slate-400 hover:text-white p-1" title="Skip for now">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form onsubmit="submitOnboarding(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Your Name</label>
+                        <input type="text" id="obName" placeholder="e.g. Rohan" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Age & Sex</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="obAge" value="25" min="14" max="90" class="w-1/2 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-2.5 py-2 text-sm font-mono text-white outline-none">
+                            <select id="obGender" class="w-1/2 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-2 py-2 text-xs text-white outline-none">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Height (cm) *</label>
+                        <input type="number" step="0.5" id="obHeight" required placeholder="175" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Weight (kg) *</label>
+                        <input type="number" step="0.1" id="obCurrentWeight" required placeholder="78" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Wt (kg) *</label>
+                        <input type="number" step="0.1" id="obTargetWeight" required placeholder="72" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Desired Physique Goal *</label>
+                        <select id="obPhysiqueGoal" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+                            <option value="Lean & Shredded (Fat Loss + Muscle Retention)">Lean & Shredded (Fat Loss)</option>
+                            <option value="Aesthetic Hypertrophy (Lean Muscle Gain)">Aesthetic Hypertrophy (Muscle Gain)</option>
+                            <option value="Body Recomposition (Lose Fat & Build Muscle)">Body Recomposition</option>
+                            <option value="Strength & Power (Maximal Lifts)">Strength & Power</option>
+                            <option value="Athletic & Functional Conditioning">Athletic Conditioning</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Time Period *</label>
+                        <select id="obTargetWeeks" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+                            <option value="8">8 Weeks (2 Months)</option>
+                            <option value="12" selected>12 Weeks (3 Months)</option>
+                            <option value="16">16 Weeks (4 Months)</option>
+                            <option value="24">24 Weeks (6 Months)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Diet Preference</label>
+                        <select id="obDiet" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+                            <option value="Vegetarian (Dairy + Plant)">Vegetarian</option>
+                            <option value="Eggetarian (Eggs + Veg)">Eggetarian</option>
+                            <option value="Non-Vegetarian">Non-Vegetarian</option>
+                            <option value="Vegan (100% Plant-Based)">Vegan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Injuries / Limitations</label>
+                        <input type="text" id="obInjuries" placeholder="None, or e.g. knee pain" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeOnboardingModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs sm:text-sm">Skip</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                        Start My Transformation 🚀
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD CUSTOM EXERCISE ==================== -->
+    <div id="addExerciseModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">Add Custom Exercise</h3>
+                <button onclick="closeAddExerciseModal()" class="text-slate-400 hover:text-white p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Exercise Name *</label>
+                    <input type="text" id="newExName" placeholder="e.g. Pec Deck Fly" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Sets</label>
+                        <input type="number" id="newExSets" value="3" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Reps</label>
+                        <input type="text" id="newExReps" value="10-12" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Rest (sec)</label>
+                        <input type="number" id="newExRest" value="60" step="15" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Form Cues / Notes</label>
+                    <input type="text" id="newExNotes" placeholder="Control the stretch, squeeze at peak" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="closeAddExerciseModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+                <button onclick="confirmAddExercise()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Add Exercise</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT EXERCISE TARGETS ==================== -->
+    <div id="editExerciseModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">Edit Exercise Details</h3>
+                <button onclick="closeEditExerciseModal()" class="text-slate-400 hover:text-white p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <input type="hidden" id="editExIndex">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Exercise Name</label>
+                    <input type="text" id="editExName" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Sets</label>
+                        <input type="text" id="editExTargetSets" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Target Reps</label>
+                        <input type="text" id="editExTargetReps" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Rest (sec)</label>
+                        <input type="number" id="editExRest" step="15" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-mono text-white outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Form Cues / Notes</label>
+                    <input type="text" id="editExNotes" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="deleteExerciseFromRoutine()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-bold text-xs">Delete</button>
+                <button onclick="closeEditExerciseModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+                <button onclick="saveEditedExercise()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EXPORT / IMPORT BACKUP ==================== -->
+    <div id="backupModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">Backup & Restore Data</h3>
+                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-white p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Your profile, AI chat history, and workouts are saved locally in your browser. Export a JSON backup anytime to transfer devices.
+            </p>
+            <div class="space-y-3">
+                <button onclick="exportDataJSON()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Download JSON Backup
+                </button>
+                <div class="relative">
+                    <input type="file" id="importFileInput" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                    <button onclick="document.getElementById('importFileInput').click()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Restore from JSON File
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toastNotification" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div id="toastInner" class="bg-slate-800 border border-emerald-500/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Saved!</span>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DEFAULT 4-DAY UPPER/LOWER SPLIT DATA ====================
+        const DEFAULT_ROUTINE = {
+            day1: {
+                id: 'day1',
+                shortName: 'Day 1',
+                title: 'Upper Body A',
+                focus: 'Strength & Compound Focus',
+                warmup: [
+                    'Arm circles (forward & backward, 30s each)',
+                    'Band pull-aparts (2 sets of 15 reps)',
+                    'Thoracic spine twists (10 reps per side)',
+                    '2 light warm-up sets of Barbell Bench Press'
+                ],
+                exercises: [
+                    { name: 'Barbell Bench Press', targetSets: '3-4', defaultSetCount: 4, targetReps: '6-8', restSec: 150, notes: 'Control the descent; drive up explosively with shoulder blades tucked.' },
+                    { name: 'Bent-Over Barbell Row', targetSets: '3-4', defaultSetCount: 4, targetReps: '8-10', restSec: 120, notes: 'Keep torso braced; pull bar toward lower sternum/navel.' },
+                    { name: 'Seated Dumbbell Overhead Press', targetSets: '3', defaultSetCount: 3, targetReps: '8-10', restSec: 90, notes: 'Avoid arching lower back; press smoothly overhead.' },
+                    { name: 'Lat Pulldown', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 90, notes: 'Drive elbows down toward hips; avoid swinging torso.' },
+                    { name: 'Incline Dumbbell Curl', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 60, notes: 'Keep elbows pinned back for a deep bicep stretch.' },
+                    { name: 'Cable Tricep Rope Pushdown', targetSets: '3', defaultSetCount: 3, targetReps: '12-15', restSec: 60, notes: 'Flare rope apart at the bottom and squeeze triceps hard.' }
+                ]
+            },
+            day2: {
+                id: 'day2',
+                shortName: 'Day 2',
+                title: 'Lower Body A',
+                focus: 'Quad & Glute Focus',
+                warmup: [
+                    'Bodyweight squats (2 sets of 12 reps)',
+                    'Hip airplanes or hip openers (8 per side)',
+                    'Forward & lateral leg swings (12 per leg)',
+                    '2 light warm-up sets of Barbell Back Squat'
+                ],
+                exercises: [
+                    { name: 'Barbell Back Squat', targetSets: '3-4', defaultSetCount: 4, targetReps: '6-8', restSec: 150, notes: 'Brace core hard; descend to at least parallel.' },
+                    { name: 'Romanian Deadlift (RDL)', targetSets: '3', defaultSetCount: 3, targetReps: '8-10', restSec: 120, notes: 'Hinge at hips with slight knee bend; feel hamstring stretch.' },
+                    { name: 'Leg Press', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 90, notes: 'Place feet mid-to-low on platform to emphasize quads.' },
+                    { name: 'Seated/Lying Leg Curl', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 75, notes: 'Control the eccentric (lowering) phase for 2-3 seconds.' },
+                    { name: 'Standing Calf Raises', targetSets: '4', defaultSetCount: 4, targetReps: '12-15', restSec: 60, notes: 'Pause 1s at the bottom stretch and 1s at top squeeze.' },
+                    { name: 'Hanging Leg Raises', targetSets: '3', defaultSetCount: 3, targetReps: '12-15', restSec: 60, notes: 'Curl pelvis upward rather than swinging legs.' }
+                ]
+            },
+            day4: {
+                id: 'day4',
+                shortName: 'Day 4',
+                title: 'Upper Body B',
+                focus: 'Hypertrophy & Shoulder/Back Width',
+                warmup: [
+                    'Scapular push-ups (2 sets of 12 reps)',
+                    'Rotator cuff external rotations (15 per arm)',
+                    'Light incline dumbbell presses (2 warm-up sets)'
+                ],
+                exercises: [
+                    { name: 'Incline Dumbbell Bench Press', targetSets: '3-4', defaultSetCount: 4, targetReps: '8-10', restSec: 120, notes: 'Set bench to 30°-45° to target upper chest.' },
+                    { name: 'Seated Cable Row', targetSets: '3-4', defaultSetCount: 4, targetReps: '10-12', restSec: 90, notes: 'Squeeze shoulder blades together at peak contraction.' },
+                    { name: 'Dumbbell Lateral Raises', targetSets: '4', defaultSetCount: 4, targetReps: '12-15', restSec: 60, notes: 'Lead with elbows; stop at shoulder height.' },
+                    { name: 'Face Pulls', targetSets: '3', defaultSetCount: 3, targetReps: '15', restSec: 60, notes: 'Pull rope toward forehead; external rotate at finish.' },
+                    { name: 'Chest-Supported Machine Dip / Skullcrushers', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 75, notes: 'Keep elbows tucked and maintain constant tricep tension.' },
+                    { name: 'Hammer Curls', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 60, notes: 'Neutral grip to target brachialis and forearms.' }
+                ]
+            },
+            day5: {
+                id: 'day5',
+                shortName: 'Day 5',
+                title: 'Lower Body B',
+                focus: 'Hamstring, Glute & Posterior Chain',
+                warmup: [
+                    'Glute bridges (2 sets of 15 reps)',
+                    'Bodyweight reverse lunges (10 per leg)',
+                    'Kneeling hip flexor stretches (30s per side)',
+                    '2 light warm-up sets of Deadlift'
+                ],
+                exercises: [
+                    { name: 'Deadlift', targetSets: '3', defaultSetCount: 3, targetReps: '5-6', restSec: 180, notes: 'Reset between reps; keep lats engaged and spine neutral.' },
+                    { name: 'Bulgarian Split Squats', targetSets: '3', defaultSetCount: 3, targetReps: '8-10/leg', restSec: 90, notes: 'Slight forward torso lean for glutes; upright for quads.' },
+                    { name: 'Leg Extensions', targetSets: '3', defaultSetCount: 3, targetReps: '12-15', restSec: 60, notes: 'Pause briefly at the top of each rep for quad peak squeeze.' },
+                    { name: 'Hip Thrusts', targetSets: '3', defaultSetCount: 3, targetReps: '10-12', restSec: 90, notes: 'Chin tucked, ribs down, drive forcefully through heels.' },
+                    { name: 'Seated Calf Raises', targetSets: '4', defaultSetCount: 4, targetReps: '15-20', restSec: 60, notes: 'Targets soleus; use full ankle range of motion.' },
+                    { name: 'Cable Woodchoppers / Ab Wheel', targetSets: '3', defaultSetCount: 3, targetReps: '12/side', restSec: 60, notes: 'Focus on anti-rotation and bracing core tight.' }
+                ]
+            }
+        };
+
+        // ==================== APPLICATION STATE ====================
+        const STORAGE_KEY = 'fitiq_ai_tracker_v2';
+        let appState = {
+            routine: JSON.parse(JSON.stringify(DEFAULT_ROUTINE)),
+            activeDayId: 'day1',
+            warmupChecked: {},
+            draftLogs: {},
+            history: [],
+            profile: {
+                completed: false,
+                name: '',
+                age: 26,
+                gender: 'male',
+                heightCm: null,
+                currentWeightKg: null,
+                targetWeightKg: null,
+                physiqueGoal: 'Lean & Shredded (Fat Loss + Muscle Retention)',
+                targetWeeks: 12,
+                startDate: new Date().toISOString(),
+                activityMultiplier: 1.55,
+                dietPreference: 'Vegetarian (Dairy + Plant)',
+                injuries: ''
+            },
+            aiMessages: []
+        };
+
+        // Live Session Timer State
+        let sessionStartTime = Date.now();
+        let sessionTimerInterval = null;
+
+        // Rest Timer State
+        let restRemainingSec = 90;
+        let restTotalSec = 90;
+        let restRunning = false;
+        let restInterval = null;
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function () {
+            loadState();
+            ensureDraftStructure();
+            populateProfileForm();
+            updatePhysiologyMetrics();
+            renderDaySelector();
+            renderActiveDay();
+            renderAiChatHistory();
+            startLiveSessionClock();
+            updateRestTimerDisplay();
+
+            // Show quick onboarding modal if user hasn't entered personal health details yet
+            if (!appState.profile.completed && !sessionStorage.getItem('fitiq_ob_dismissed')) {
+                document.getElementById('onboardingModal').classList.remove('hidden');
+            }
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ironpulse_ai_tracker_v2') || localStorage.getItem('ironpulse_tracker_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        profile: { ...appState.profile, ...(parsed.profile || {}) }
+                    };
+                }
+            } catch (e) {
+                console.error('Failed to load state:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Failed to save state:', e);
+            }
+        }
+
+        function ensureDraftStructure() {
+            Object.keys(appState.routine).forEach(dayId => {
+                const day = appState.routine[dayId];
+                if (!appState.warmupChecked[dayId]) {
+                    appState.warmupChecked[dayId] = day.warmup.map(() => false);
+                }
+                if (!appState.draftLogs[dayId]) {
+                    appState.draftLogs[dayId] = day.exercises.map(ex => {
+                        const prev = getPreviousExerciseSets(ex.name);
+                        const count = ex.defaultSetCount || 3;
+                        return Array.from({ length: count }, (_, idx) => ({
+                            weight: prev[idx] ? prev[idx].weight : '',
+                            reps: '',
+                            completed: false
+                        }));
+                    });
+                }
+            });
+        }
+
+        // ==================== PHYSIOLOGY, CALORIES & MACROS ENGINE ====================
+        function computeHealthAnalytics() {
+            const p = appState.profile;
+            const latestLoggedWt = appState.history.find(h => h.bodyWeight)?.bodyWeight;
+            const weight = parseFloat(latestLoggedWt || p.currentWeightKg);
+            const height = parseFloat(p.heightCm);
+            const targetWt = parseFloat(p.targetWeightKg);
+            const age = parseInt(p.age, 10) || 26;
+            const weeks = parseInt(p.targetWeeks, 10) || 12;
+            const act = parseFloat(p.activityMultiplier) || 1.55;
+
+            if (!weight || !height) {
+                return null;
+            }
+
+            // BMI
+            const heightM = height / 100;
+            const bmi = Math.round((weight / (heightM * heightM)) * 10) / 10;
+            let bmiCat = 'Normal';
+            if (bmi < 18.5) bmiCat = 'Underweight';
+            else if (bmi >= 25 && bmi < 30) bmiCat = 'Overweight';
+            else if (bmi >= 30) bmiCat = 'Obese';
+
+            // Mifflin-St Jeor BMR
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+            bmr += (p.gender === 'female') ? -161 : 5;
+            const tdee = Math.round(bmr * act);
+
+            // Calorie adjustment based on target weight & timeline
+            const wtDiff = targetWt ? (targetWt - weight) : 0;
+            const weeklyRate = weeks > 0 ? (wtDiff / weeks) : 0;
+            // ~7700 kcal per kg of body weight change
+            let dailyCalAdjustment = Math.round((weeklyRate * 7700) / 7);
+
+            // Clamp extreme deficits/surpluses for safety while honoring physique goal
+            if (p.physiqueGoal.includes('Fat Loss')) {
+                dailyCalAdjustment = Math.min(-300, Math.max(-850, dailyCalAdjustment || -500));
+            } else if (p.physiqueGoal.includes('Muscle Gain')) {
+                dailyCalAdjustment = Math.max(200, Math.min(550, dailyCalAdjustment || 300));
+            } else if (p.physiqueGoal.includes('Recomposition')) {
+                dailyCalAdjustment = Math.max(-250, Math.min(100, dailyCalAdjustment || -150));
+            } else {
+                dailyCalAdjustment = Math.max(-500, Math.min(500, dailyCalAdjustment));
+            }
+
+            const targetCalories = Math.max(1200, tdee + dailyCalAdjustment);
+
+            // Macro Split (High protein for lifting & physique transformation)
+            const proteinPerKg = p.physiqueGoal.includes('Fat Loss') ? 2.1 : 1.9;
+            const proteinG = Math.round(weight * proteinPerKg);
+            const fatsG = Math.round((targetCalories * 0.25) / 9);
+            const remainingCals = Math.max(200, targetCalories - (proteinG * 4) - (fatsG * 9));
+            const carbsG = Math.round(remainingCals / 4);
+
+            return {
+                weight,
+                height,
+                targetWt: targetWt || weight,
+                bmi,
+                bmiCat,
+                bmr: Math.round(bmr),
+                tdee,
+                targetCalories,
+                proteinG,
+                carbsG,
+                fatsG,
+                wtDiff: Math.round(wtDiff * 10) / 10,
+                weeklyRate: Math.round(weeklyRate * 100) / 100,
+                weeks
+            };
+        }
+
+        function updatePhysiologyMetrics() {
+            const stats = computeHealthAnalytics();
+            const p = appState.profile;
+
+            // Update Header & Workout Banner Badges
+            if (p.completed && stats) {
+                document.getElementById('profileDotIndicator').classList.add('hidden');
+                const shortGoal = p.physiqueGoal.split('(')[0].trim();
+                document.getElementById('headerGoalText').textContent = `${shortGoal} • ${p.targetWeeks}w`;
+                document.getElementById('headerSubtitle').textContent = `${p.name ? p.name + ' • ' : ''}${stats.targetCalories} kcal • ${stats.proteinG}g Protein`;
+                document.getElementById('workoutAiHeadline').textContent = `${p.name ? p.name + "'s" : 'Your'} Goal: ${shortGoal} (${p.targetWeeks} Weeks)`;
+                document.getElementById('workoutAiSubtext').textContent = `${stats.weight}kg → ${stats.targetWt}kg • Daily Target: ${stats.targetCalories} kcal (${stats.proteinG}g P / ${stats.carbsG}g C / ${stats.fatsG}g F)`;
+                document.getElementById('aiContextSummary').textContent = `${stats.height}cm • ${stats.weight}kg → ${stats.targetWt}kg in ${p.targetWeeks} wks • ${shortGoal}`;
+            } else {
+                document.getElementById('profileDotIndicator').classList.remove('hidden');
+                document.getElementById('headerGoalText').textContent = 'Set Health Profile';
+                document.getElementById('aiContextSummary').textContent = 'Tip: Fill in your Profile & Goals tab for hyper-personalized diet & training plans.';
+            }
+
+            if (!stats) return;
+
+            document.getElementById('bmiBadge').textContent = `BMI: ${stats.bmi} (${stats.bmiCat})`;
+            document.getElementById('metricCalories').textContent = `${stats.targetCalories.toLocaleString()} kcal`;
+            document.getElementById('metricTdee').textContent = `TDEE: ${stats.tdee.toLocaleString()} kcal`;
+            document.getElementById('metricProtein').textContent = `${stats.proteinG} g`;
+            document.getElementById('metricCarbs').textContent = `${stats.carbsG} g`;
+            document.getElementById('metricFats').textContent = `${stats.fatsG} g`;
+
+            const directionWord = stats.wtDiff < 0 ? 'lose' : (stats.wtDiff > 0 ? 'gain' : 'maintain');
+            const absDiff = Math.abs(stats.wtDiff);
+            const absRate = Math.abs(stats.weeklyRate);
+            const paceAlert = absRate > 1.0 ? '⚠️ Aggressive pace — ensure high protein & recovery.' : '✅ Sustainable, muscle-preserving transformation pace.';
+
+            document.getElementById('paceSummaryText').innerHTML = stats.wtDiff === 0
+                ? `<strong>Goal:</strong> Maintain ${stats.weight} kg while optimizing muscle tone over <strong>${stats.weeks} weeks</strong>.`
+                : `<strong>Roadmap:</strong> ${directionWord.toUpperCase()} <strong>${absDiff} kg</strong> (${stats.weight} → ${stats.targetWt} kg) in <strong>${stats.weeks} weeks</strong> (~${absRate} kg/wk). ${paceAlert}`;
+        }
+
+        // ==================== ONBOARDING & PROFILE FORM HANDLERS ====================
+        function closeOnboardingModal() {
+            document.getElementById('onboardingModal').classList.add('hidden');
+            sessionStorage.setItem('fitiq_ob_dismissed', 'true');
+        }
+
+        function submitOnboarding(e) {
+            e.preventDefault();
+            const height = parseFloat(document.getElementById('obHeight').value);
+            const currentWt = parseFloat(document.getElementById('obCurrentWeight').value);
+            const targetWt = parseFloat(document.getElementById('obTargetWeight').value);
+
+            if (!height || !currentWt || !targetWt) {
+                showToast('Please enter height, current weight, and target weight');
+                return;
+            }
+
+            appState.profile = {
+                ...appState.profile,
+                completed: true,
+                name: document.getElementById('obName').value.trim(),
+                age: parseInt(document.getElementById('obAge').value, 10) || 25,
+                gender: document.getElementById('obGender').value,
+                heightCm: height,
+                currentWeightKg: currentWt,
+                targetWeightKg: targetWt,
+                physiqueGoal: document.getElementById('obPhysiqueGoal').value,
+                targetWeeks: parseInt(document.getElementById('obTargetWeeks').value, 10) || 12,
+                startDate: new Date().toISOString(),
+                dietPreference: document.getElementById('obDiet').value,
+                injuries: document.getElementById('obInjuries').value.trim()
+            };
+
+            // Pre-fill post-workout body weight input with current weight
+            document.getElementById('inputBodyWeight').value = currentWt;
+
+            saveState();
+            populateProfileForm();
+            updatePhysiologyMetrics();
+            closeOnboardingModal();
+            showToast('🎯 Profile saved! Calorie & macro targets ready.');
+        }
+
+        function populateProfileForm() {
+            const p = appState.profile;
+            if (p.name) document.getElementById('profName').value = p.name;
+            if (p.age) document.getElementById('profAge').value = p.age;
+            if (p.gender) document.getElementById('profGender').value = p.gender;
+            if (p.heightCm) document.getElementById('profHeight').value = p.heightCm;
+            if (p.currentWeightKg) {
+                document.getElementById('profCurrentWeight').value = p.currentWeightKg;
+                if (!document.getElementById('inputBodyWeight').value) {
+                    document.getElementById('inputBodyWeight').value = p.currentWeightKg;
+                }
+            }
+            if (p.targetWeightKg) document.getElementById('profTargetWeight').value = p.targetWeightKg;
+            if (p.physiqueGoal) document.getElementById('profPhysiqueGoal').value = p.physiqueGoal;
+            if (p.targetWeeks) {
+                document.getElementById('profTargetWeeks').value = p.targetWeeks;
+                const preset = document.getElementById('profWeeksPreset');
+                preset.value = ['8', '12', '16', '24'].includes(String(p.targetWeeks)) ? String(p.targetWeeks) : 'custom';
+            }
+            if (p.activityMultiplier) document.getElementById('profActivity').value = String(p.activityMultiplier);
+            if (p.dietPreference) document.getElementById('profDiet').value = p.dietPreference;
+            if (p.injuries) document.getElementById('profInjuries').value = p.injuries;
+        }
+
+        function syncWeeksPreset() {
+            const val = document.getElementById('profWeeksPreset').value;
+            if (val !== 'custom') {
+                document.getElementById('profTargetWeeks').value = val;
+            }
+        }
+
+        function saveHealthProfile(e) {
+            if (e) e.preventDefault();
+            const height = parseFloat(document.getElementById('profHeight').value);
+            const currentWt = parseFloat(document.getElementById('profCurrentWeight').value);
+            const targetWt = parseFloat(document.getElementById('profTargetWeight').value);
+
+            if (!height || !currentWt || !targetWt) {
+                showToast('Please enter Height, Current Weight, and Target Weight');
+                return false;
+            }
+
+            const isFirstSave = !appState.profile.completed;
+            appState.profile = {
+                ...appState.profile,
+                completed: true,
+                name: document.getElementById('profName').value.trim(),
+                age: parseInt(document.getElementById('profAge').value, 10) || 26,
+                gender: document.getElementById('profGender').value,
+                heightCm: height,
+                currentWeightKg: currentWt,
+                targetWeightKg: targetWt,
+                physiqueGoal: document.getElementById('profPhysiqueGoal').value,
+                targetWeeks: parseInt(document.getElementById('profTargetWeeks').value, 10) || 12,
+                startDate: isFirstSave ? new Date().toISOString() : (appState.profile.startDate || new Date().toISOString()),
+                activityMultiplier: parseFloat(document.getElementById('profActivity').value) || 1.55,
+                dietPreference: document.getElementById('profDiet').value,
+                injuries: document.getElementById('profInjuries').value.trim()
+            };
+
+            saveState();
+            updatePhysiologyMetrics();
+            showToast('✅ Health profile & transformation targets updated!');
+            return true;
+        }
+
+        function saveAndConsultAI() {
+            if (saveHealthProfile()) {
+                switchTab('ai');
+                sendQuickAiPrompt('I just updated my personal health profile, height, weight, target physique, and target timeline. Build me a complete, actionable training & nutrition roadmap to hit my goal on schedule!');
+            }
+        }
+
+        // ==================== GEMINI AI COACH INTEGRATION ====================
+        function buildUserContextPrompt() {
+            const p = appState.profile;
+            const stats = computeHealthAnalytics();
+            const recentSessions = appState.history.slice(0, 5).map(s => ({
+                date: s.date.slice(0, 10),
+                day: s.dayTitle,
+                volumeKg: s.totalVolume,
+                bodyWeight: s.bodyWeight,
+                exercises: s.exercises.map(e => `${e.name}: ${e.sets.map(st => `${st.weight}kgx${st.reps}`).join(', ')}`)
+            }));
+
+            const routineSummary = Object.values(appState.routine).map(d =>
+                `${d.shortName} (${d.title}): ` + d.exercises.map(ex => `${ex.name} (${ex.targetSets}x${ex.targetReps})`).join(', ')
+            ).join('\n');
+
+            return `You are FitIQ AI Coach, an elite certified personal trainer, strength coach, and sports nutritionist.
+User Profile:
+- Name: ${p.name || 'Athlete'}
+- Age: ${p.age}, Sex: ${p.gender}
+- Height: ${p.heightCm ? p.heightCm + ' cm' : 'Not provided'}
+- Starting/Current Weight: ${stats ? stats.weight + ' kg' : (p.currentWeightKg ? p.currentWeightKg + ' kg' : 'Not provided')}
+- Target Weight: ${p.targetWeightKg ? p.targetWeightKg + ' kg' : 'Not provided'}
+- Desired Physique Goal: ${p.physiqueGoal}
+- Target Time Period: ${p.targetWeeks} weeks
+- Calculated Metrics: ${stats ? `BMI ${stats.bmi} (${stats.bmiCat}), TDEE ${stats.tdee} kcal, Daily Target ${stats.targetCalories} kcal, Macros: ${stats.proteinG}g Protein, ${stats.carbsG}g Carbs, ${stats.fatsG}g Fats` : 'Pending height/weight input'}
+- Dietary Preference: ${p.dietPreference}
+- Injuries / Equipment Limitations: ${p.injuries || 'None reported'}
+
+Current 4-Day Upper/Lower Split Routine:
+${routineSummary}
+
+Recent Logged Workout Sessions (${appState.history.length} total completed):
+${recentSessions.length ? JSON.stringify(recentSessions) : 'No workouts logged yet.'}
+
+Guidelines:
+- Give concise, structured, practical, encouraging advice tailored directly to their body stats, physique goal, and timeline.
+- Use clean bullet points and bold text for readability. Avoid unnecessary fluff.`;
+        }
+
+        async function callGeminiTextAPI(userQuery, systemPrompt, retries = 3) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            for (let attempt = 0; attempt < retries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text;
+                    throw new Error('Empty AI response');
+                } catch (err) {
+                    if (attempt === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 1000));
+                }
+            }
+        }
+
+        function renderAiChatHistory() {
+            const container = document.getElementById('aiChatMessages');
+            container.innerHTML = '';
+
+            if (appState.aiMessages.length === 0) {
+                const welcomeName = appState.profile.name ? `, ${appState.profile.name}` : '';
+                container.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center text-xs font-extrabold shrink-0">IQ</div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed space-y-2">
+                            <p>Hey${welcomeName}! I'm your <strong>FitIQ AI Coach</strong>. I already know your 4-Day Upper/Lower Split, logged lifts, and your personal health & physique goals.</p>
+                            <p class="text-slate-400 text-xs">Tap one of the quick buttons above or ask me anything about your diet macros, exercise swaps, injury modifications, or weekly weight targets!</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            appState.aiMessages.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const wrapper = document.createElement('div');
+                wrapper.className = isUser ? 'flex justify-end' : 'flex items-start gap-2.5';
+
+                if (isUser) {
+                    wrapper.innerHTML = `
+                        <div class="max-w-[85%] bg-emerald-500 text-slate-950 font-semibold rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow">
+                            ${escapeHtml(msg.text)}
+                        </div>
+                    `;
+                } else {
+                    wrapper.innerHTML = `
+                        <div class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">AI</div>
+                        <div class="max-w-[90%] bg-slate-950 border border-slate-800 rounded-2xl rounded-tl-sm p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1.5">
+                            ${formatAiMarkdown(msg.text)}
+                        </div>
+                    `;
+                }
+                container.appendChild(wrapper);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendTypingIndicator() {
+            const container = document.getElementById('aiChatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'aiTypingIndicator';
+            typingDiv.className = 'flex items-start gap-2.5';
+            typingDiv.innerHTML = `
+                <div class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-xs font-extrabold shrink-0">AI</div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 typing-dot"></span>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendQuickAiPrompt(promptText) {
+            switchTab('ai');
+            await processAiUserMessage(promptText);
+        }
+
+        async function handleAiChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('aiChatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            await processAiUserMessage(text);
+        }
+
+        async function processAiUserMessage(userText) {
+            const sendBtn = document.getElementById('aiSendBtn');
+            sendBtn.disabled = true;
+            sendBtn.classList.add('opacity-50');
+
+            appState.aiMessages.push({ role: 'user', text: userText });
+            renderAiChatHistory();
+            appendTypingIndicator();
+
+            try {
+                const systemPrompt = buildUserContextPrompt();
+                const reply = await callGeminiTextAPI(userText, systemPrompt);
+                appState.aiMessages.push({ role: 'assistant', text: reply });
+                saveState();
+            } catch (err) {
+                appState.aiMessages.push({
+                    role: 'assistant',
+                    text: 'Sorry, I had trouble connecting to the AI coach right now. Please check your connection and try again.'
+                });
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.classList.remove('opacity-50');
+                renderAiChatHistory();
+            }
+        }
+
+        function clearAiChat() {
+            appState.aiMessages = [];
+            saveState();
+            renderAiChatHistory();
+            showToast('AI chat cleared');
+        }
+
+        function askAiFromWorkout() {
+            const day = appState.routine[appState.activeDayId];
+            const exNames = day.exercises.map(e => e.name).join(', ');
+            sendQuickAiPrompt(`I am about to train ${day.shortName}: ${day.title} (${exNames}). Give me 3 quick, high-impact form, warm-up, and intensity tips tailored to my physique goal!`);
+        }
+
+        // One-Click AI Workout Split Tailoring (Structured JSON Response)
+        async function tailorWorkoutWithAI() {
+            if (!appState.profile.completed) {
+                showToast('Fill out your Profile & Goals first so AI knows your target!');
+                switchTab('profile');
+                return;
+            }
+
+            const btn = document.getElementById('tailorRoutineBtn');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">⏳ Tailoring...</span>`;
+            showToast('🤖 AI is customizing your 4-Day Upper/Lower Split...');
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const p = appState.profile;
+            const prompt = `Tailor a 4-day Upper/Lower workout split (day1, day2, day4, day5) for this user:
+Goal: ${p.physiqueGoal}, Timeline: ${p.targetWeeks} weeks, Weight: ${p.currentWeightKg}kg -> ${p.targetWeightKg}kg, Age: ${p.age}, Gender: ${p.gender}, Injuries/Limitations: ${p.injuries || 'None'}.
+Keep exactly 4 days with keys "day1" (Upper Body A), "day2" (Lower Body A), "day4" (Upper Body B), and "day5" (Lower Body B), each with 5 to 6 exercises, appropriate sets, reps, restSec, and concise form notes.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            days: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        id: { type: "STRING" },
+                                        focus: { type: "STRING" },
+                                        exercises: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: {
+                                                    name: { type: "STRING" },
+                                                    targetSets: { type: "STRING" },
+                                                    defaultSetCount: { type: "INTEGER" },
+                                                    targetReps: { type: "STRING" },
+                                                    restSec: { type: "INTEGER" },
+                                                    notes: { type: "STRING" }
+                                                },
+                                                required: ["name", "targetSets", "defaultSetCount", "targetReps", "restSec", "notes"]
+                                            }
+                                        }
+                                    },
+                                    required: ["id", "focus", "exercises"]
+                                }
+                            }
+                        },
+                        required: ["days"]
+                    }
+                }
+            };
+
+            try {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const parsed = JSON.parse(rawText);
+
+                if (parsed && Array.isArray(parsed.days)) {
+                    parsed.days.forEach(d => {
+                        if (appState.routine[d.id] && Array.isArray(d.exercises) && d.exercises.length > 0) {
+                            appState.routine[d.id].focus = d.focus || appState.routine[d.id].focus;
+                            appState.routine[d.id].exercises = d.exercises.map(ex => ({
+                                ...ex,
+                                defaultSetCount: Math.min(6, Math.max(2, ex.defaultSetCount || 3)),
+                                restSec: Math.min(240, Math.max(30, ex.restSec || 90))
+                            }));
+                            // Rebuild draft sets for updated exercises
+                            appState.draftLogs[d.id] = appState.routine[d.id].exercises.map(ex =>
+                                Array.from({ length: ex.defaultSetCount }, () => ({ weight: '', reps: '', completed: false }))
+                            );
+                        }
+                    });
+                    saveState();
+                    renderActiveDay();
+                    showToast('✨ Workout split tailored to your physique goal!');
+                }
+            } catch (e) {
+                showToast('Could not tailor routine right now. Try again shortly.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function formatAiMarkdown(text) {
+            let safe = escapeHtml(text);
+            safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-bold">$1</strong>');
+            safe = safe.replace(/\*(.*?)\*/g, '<em class="text-emerald-300">$1</em>');
+            const lines = safe.split('\n');
+            return lines.map(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+                    return `<div class="flex items-start gap-2 pl-1"><span class="text-emerald-400 font-bold">•</span><span>${trimmed.slice(2)}</span></div>`;
+                }
+                if (!trimmed) return '<div class="h-1"></div>';
+                return `<p>${trimmed}</p>`;
+            }).join('');
+        }
+
+        // ==================== HELPER: PREVIOUS PERFORMANCE & PRs ====================
+        function getPreviousExerciseSets(exerciseName) {
+            for (let i = 0; i < appState.history.length; i++) {
+                const session = appState.history[i];
+                const found = session.exercises.find(e => e.name.toLowerCase() === exerciseName.toLowerCase());
+                if (found && found.sets && found.sets.length > 0) {
+                    return found.sets;
+                }
+            }
+            return [];
+        }
+
+        function calculateEpley1RM(weight, reps) {
+            const w = parseFloat(weight);
+            const r = parseInt(reps, 10);
+            if (!w || !r || r <= 0) return 0;
+            if (r === 1) return w;
+            return Math.round(w * (1 + r / 30) * 10) / 10;
+        }
+
+        // ==================== NAVIGATION & TABS ====================
+        function switchTab(tabName) {
+            ['workout', 'ai', 'progress', 'profile'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-500 text-slate-950 shadow-md';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white';
+                }
+            });
+
+            if (tabName === 'progress') {
+                renderProgressView();
+                renderHistoryView();
+            }
+            if (tabName === 'profile') {
+                populateProfileForm();
+                updatePhysiologyMetrics();
+            }
+            if (tabName === 'ai') {
+                renderAiChatHistory();
+            }
+        }
+
+        // ==================== RENDER: DAY SELECTOR & WORKOUT ====================
+        function renderDaySelector() {
+            const container = document.getElementById('daySelectorContainer');
+            container.innerHTML = '';
+            Object.values(appState.routine).forEach(day => {
+                const isSelected = day.id === appState.activeDayId;
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    appState.activeDayId = day.id;
+                    saveState();
+                    renderDaySelector();
+                    renderActiveDay();
+                };
+                btn.className = isSelected
+                    ? 'p-3 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500 text-left transition shadow-sm'
+                    : 'p-3 rounded-2xl bg-slate-900 hover:bg-slate-850 border border-slate-800 text-left transition';
+                
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider ${isSelected ? 'text-emerald-400' : 'text-slate-400'}">${day.shortName}</span>
+                        ${isSelected ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>' : ''}
+                    </div>
+                    <p class="text-sm font-bold text-white truncate mt-0.5">${day.title}</p>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderActiveDay() {
+            const day = appState.routine[appState.activeDayId];
+            document.getElementById('activeDayBadge').textContent = day.shortName;
+            document.getElementById('activeDayFocus').textContent = day.focus;
+            document.getElementById('activeDayTitle').textContent = day.title;
+
+            renderWarmupChecklist();
+            renderExercises();
+            updateLiveWorkoutStats();
+        }
+
+        // ==================== WARM-UP CHECKLIST ====================
+        let warmupExpanded = true;
+        function toggleWarmupAccordion() {
+            warmupExpanded = !warmupExpanded;
+            const body = document.getElementById('warmupChecklistBody');
+            const chevron = document.getElementById('warmupChevron');
+            if (warmupExpanded) {
+                body.classList.remove('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                body.classList.add('hidden');
+                chevron.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function renderWarmupChecklist() {
+            const day = appState.routine[appState.activeDayId];
+            const checks = appState.warmupChecked[appState.activeDayId] || [];
+            const container = document.getElementById('warmupChecklistBody');
+            container.innerHTML = '';
+
+            let doneCount = 0;
+            day.warmup.forEach((item, idx) => {
+                const isDone = !!checks[idx];
+                if (isDone) doneCount++;
+
+                const row = document.createElement('label');
+                row.className = `flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition ${isDone ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-300 line-through' : 'bg-slate-950/60 border-slate-800/80 text-slate-200 hover:border-slate-700'}`;
+                row.innerHTML = `
+                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleWarmupItem(${idx})" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                    <span class="text-xs sm:text-sm font-medium">${item}</span>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById('warmupStatusText').textContent = `${doneCount} of ${day.warmup.length} completed`;
+        }
+
+        function toggleWarmupItem(idx) {
+            const dayId = appState.activeDayId;
+            appState.warmupChecked[dayId][idx] = !appState.warmupChecked[dayId][idx];
+            saveState();
+            renderWarmupChecklist();
+        }
+
+        // ==================== EXERCISES & SET LOGGING ====================
+        function renderExercises() {
+            const dayId = appState.activeDayId;
+            const day = appState.routine[dayId];
+            const dayDraft = appState.draftLogs[dayId];
+            const container = document.getElementById('exercisesContainer');
+            container.innerHTML = '';
+
+            day.exercises.forEach((ex, exIdx) => {
+                const sets = dayDraft[exIdx] || [];
+                const prevSets = getPreviousExerciseSets(ex.name);
+                const completedSetsCount = sets.filter(s => s.completed).length;
+                const allDone = sets.length > 0 && completedSetsCount === sets.length;
+
+                const card = document.createElement('div');
+                card.className = `bg-slate-900 border ${allDone ? 'border-emerald-500/50' : 'border-slate-800'} rounded-2xl p-4 space-y-3 transition`;
+
+                // Card Header
+                let headerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-base font-extrabold text-white">${ex.name}</h3>
+                                ${allDone ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase">Done</span>' : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-emerald-400 font-semibold">${ex.targetSets} sets</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-sky-400 font-semibold">${ex.targetReps} reps</span>
+                                <button onclick="startRestTimer(${ex.restSec}, '${ex.name.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-semibold flex items-center gap-1 transition" title="Tap to start rest timer">
+                                    ⏱ ${formatSeconds(ex.restSec)} rest
+                                </button>
+                            </div>
+                        </div>
+                        <button onclick="openEditExerciseModal(${exIdx})" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition" title="Edit Exercise">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        </button>
+                    </div>
+                `;
+
+                if (ex.notes) {
+                    headerHTML += `<p class="text-xs text-slate-400 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/60 leading-relaxed">💡 ${ex.notes}</p>`;
+                }
+
+                // Set Table Column Headers
+                let setsHTML = `
+                    <div class="grid grid-cols-12 gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 pt-1">
+                        <div class="col-span-1 text-center">Set</div>
+                        <div class="col-span-4 text-center">Previous</div>
+                        <div class="col-span-3 text-center">kg</div>
+                        <div class="col-span-2 text-center">Reps</div>
+                        <div class="col-span-2 text-center">Done</div>
+                    </div>
+                    <div class="space-y-2">
+                `;
+
+                sets.forEach((setObj, setIdx) => {
+                    const prev = prevSets[setIdx];
+                    const prevText = prev && prev.weight && prev.reps ? `${prev.weight}kg × ${prev.reps}` : '—';
+                    const rowClass = setObj.completed
+                        ? 'set-row-completed'
+                        : 'bg-slate-950/80 border-slate-800';
+
+                    setsHTML += `
+                        <div class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl border ${rowClass} transition">
+                            <div class="col-span-1 text-center font-mono text-xs font-bold text-slate-400">${setIdx + 1}</div>
+                            <div class="col-span-4 text-center font-mono text-[11px] text-slate-400 truncate px-1">${prevText}</div>
+                            <div class="col-span-3">
+                                <input type="number" step="0.5" inputmode="decimal" value="${setObj.weight}" placeholder="${prev && prev.weight ? prev.weight : '0'}"
+                                    onchange="updateSetField(${exIdx}, ${setIdx}, 'weight', this.value)"
+                                    class="w-full bg-slate-900 border border-slate-700/80 focus:border-emerald-500 rounded-lg py-2 px-1 text-center font-mono text-sm font-bold text-white outline-none">
+                            </div>
+                            <div class="col-span-2">
+                                <input type="number" inputmode="numeric" value="${setObj.reps}" placeholder="${prev && prev.reps ? prev.reps : '0'}"
+                                    onchange="updateSetField(${exIdx}, ${setIdx}, 'reps', this.value)"
+                                    class="w-full bg-slate-900 border border-slate-700/80 focus:border-emerald-500 rounded-lg py-2 px-1 text-center font-mono text-sm font-bold text-white outline-none">
+                            </div>
+                            <div class="col-span-2 flex justify-center">
+                                <button onclick="toggleSetComplete(${exIdx}, ${setIdx})"
+                                    class="w-10 h-9 rounded-lg flex items-center justify-center transition ${setObj.completed ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'}">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                setsHTML += `</div>`;
+
+                // Add / Remove Set Footer
+                const footerHTML = `
+                    <div class="flex items-center justify-between pt-1">
+                        <button onclick="addSetToExercise(${exIdx})" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-emerald-500/10 transition">
+                            + Add Set
+                        </button>
+                        ${sets.length > 1 ? `
+                        <button onclick="removeSetFromExercise(${exIdx})" class="text-xs font-bold text-slate-500 hover:text-rose-400 py-1 px-2 rounded-lg hover:bg-rose-500/10 transition">
+                            - Remove Set
+                        </button>` : ''}
+                    </div>
+                `;
+
+                card.innerHTML = headerHTML + setsHTML + footerHTML;
+                container.appendChild(card);
+            });
+        }
+
+        function updateSetField(exIdx, setIdx, field, value) {
+            const dayId = appState.activeDayId;
+            appState.draftLogs[dayId][exIdx][setIdx][field] = value;
+            saveState();
+            updateLiveWorkoutStats();
+        }
+
+        function toggleSetComplete(exIdx, setIdx) {
+            const dayId = appState.activeDayId;
+            const setObj = appState.draftLogs[dayId][exIdx][setIdx];
+            const ex = appState.routine[dayId].exercises[exIdx];
+
+            // Auto-fill placeholder weight/reps if user checks box with empty inputs
+            if (!setObj.completed) {
+                const prevSets = getPreviousExerciseSets(ex.name);
+                const prev = prevSets[setIdx];
+                if (!setObj.weight && prev && prev.weight) setObj.weight = prev.weight;
+                if (!setObj.reps && prev && prev.reps) setObj.reps = prev.reps;
+            }
+
+            setObj.completed = !setObj.completed;
+            saveState();
+            renderExercises();
+            updateLiveWorkoutStats();
+
+            // Auto-start Rest Timer when set is checked off
+            if (setObj.completed) {
+                startRestTimer(ex.restSec, ex.name);
+            }
+        }
+
+        function addSetToExercise(exIdx) {
+            const dayId = appState.activeDayId;
+            const sets = appState.draftLogs[dayId][exIdx];
+            const lastSet = sets[sets.length - 1];
+            sets.push({
+                weight: lastSet ? lastSet.weight : '',
+                reps: '',
+                completed: false
+            });
+            saveState();
+            renderExercises();
+            updateLiveWorkoutStats();
+        }
+
+        function removeSetFromExercise(exIdx) {
+            const dayId = appState.activeDayId;
+            const sets = appState.draftLogs[dayId][exIdx];
+            if (sets.length > 1) {
+                sets.pop();
+                saveState();
+                renderExercises();
+                updateLiveWorkoutStats();
+            }
+        }
+
+        function updateLiveWorkoutStats() {
+            const dayId = appState.activeDayId;
+            const dayDraft = appState.draftLogs[dayId] || [];
+            let totalSets = 0;
+            let doneSets = 0;
+            let volume = 0;
+
+            dayDraft.forEach(sets => {
+                sets.forEach(s => {
+                    totalSets++;
+                    if (s.completed) {
+                        doneSets++;
+                        const w = parseFloat(s.weight) || 0;
+                        const r = parseInt(s.reps, 10) || 0;
+                        volume += w * r;
+                    }
+                });
+            });
+
+            document.getElementById('liveSetsProgress').textContent = `${doneSets} / ${totalSets}`;
+            document.getElementById('liveVolumeProgress').textContent = `${Math.round(volume).toLocaleString()} kg`;
+        }
+
+        // ==================== REST TIMER & AUDIO CHIME ====================
+        function formatSeconds(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function startRestTimer(seconds, exerciseName = '') {
+            clearInterval(restInterval);
+            restTotalSec = seconds;
+            restRemainingSec = seconds;
+            restRunning = true;
+
+            document.getElementById('timerLabel').textContent = exerciseName ? `Rest • ${exerciseName}` : 'Resting...';
+            document.getElementById('timerPulseDot').className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping';
+            document.getElementById('timerToggleBtn').textContent = 'Pause';
+            document.getElementById('timerToggleBtn').className = 'px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold transition';
+            updateRestTimerDisplay();
+
+            restInterval = setInterval(() => {
+                if (restRemainingSec > 0) {
+                    restRemainingSec--;
+                    updateRestTimerDisplay();
+                } else {
+                    clearInterval(restInterval);
+                    restRunning = false;
+                    triggerTimerFinishedAlert();
+                }
+            }, 1000);
+        }
+
+        function toggleTimerPause() {
+            if (restRunning) {
+                clearInterval(restInterval);
+                restRunning = false;
+                document.getElementById('timerPulseDot').className = 'w-3 h-3 rounded-full bg-slate-500';
+                document.getElementById('timerToggleBtn').textContent = 'Resume';
+                document.getElementById('timerToggleBtn').className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition';
+            } else {
+                if (restRemainingSec <= 0) restRemainingSec = restTotalSec;
+                startRestTimer(restRemainingSec, '');
+            }
+        }
+
+        function adjustTimer(delta) {
+            restRemainingSec = Math.max(5, restRemainingSec + delta);
+            updateRestTimerDisplay();
+        }
+
+        function resetTimer() {
+            clearInterval(restInterval);
+            restRunning = false;
+            restRemainingSec = restTotalSec;
+            document.getElementById('timerLabel').textContent = 'Rest Timer Ready';
+            document.getElementById('timerPulseDot').className = 'w-3 h-3 rounded-full bg-slate-600';
+            document.getElementById('timerToggleBtn').textContent = 'Start';
+            document.getElementById('timerToggleBtn').className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition';
+            updateRestTimerDisplay();
+        }
+
+        function updateRestTimerDisplay() {
+            const el = document.getElementById('timerDisplay');
+            el.textContent = formatSeconds(restRemainingSec);
+            if (restRemainingSec <= 10 && restRunning) {
+                el.classList.add('text-amber-400');
+            } else {
+                el.classList.remove('text-amber-400');
+            }
+        }
+
+        function triggerTimerFinishedAlert() {
+            document.getElementById('timerLabel').textContent = 'Rest Complete! Next Set 💪';
+            document.getElementById('timerPulseDot').className = 'w-3 h-3 rounded-full bg-emerald-400';
+            document.getElementById('timerToggleBtn').textContent = 'Start';
+            document.getElementById('timerToggleBtn').className = 'px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs sm:text-sm font-extrabold transition';
+            showToast('⏰ Rest time is up! Ready for your next set.');
+
+            // Play clean double chime via Tone.js
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.3 }
+                    }).toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('A5', '16n', now);
+                    synth.triggerAttackRelease('E6', '8n', now + 0.18);
+                }
+            } catch (e) {
+                // Audio fallback ignored if blocked
+            }
+        }
+
+        // ==================== LIVE SESSION CLOCK ====================
+        function startLiveSessionClock() {
+            sessionTimerInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - sessionStartTime) / 1000);
+                const mins = Math.floor(elapsedSec / 60);
+                const secs = elapsedSec % 60;
+                document.getElementById('sessionDurationDisplay').textContent =
+                    `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // ==================== SAVE WORKOUT TO HISTORY ====================
+        function saveCompletedWorkout() {
+            const dayId = appState.activeDayId;
+            const day = appState.routine[dayId];
+            const dayDraft = appState.draftLogs[dayId];
+
+            let totalVolume = 0;
+            let completedSetsTotal = 0;
+            const recordedExercises = [];
+
+            day.exercises.forEach((ex, idx) => {
+                const validSets = (dayDraft[idx] || [])
+                    .filter(s => s.completed || (s.weight && s.reps))
+                    .map(s => {
+                        const w = parseFloat(s.weight) || 0;
+                        const r = parseInt(s.reps, 10) || 0;
+                        totalVolume += w * r;
+                        completedSetsTotal++;
+                        return { weight: w, reps: r };
+                    });
+
+                if (validSets.length > 0) {
+                    recordedExercises.push({
+                        name: ex.name,
+                        sets: validSets
+                    });
+                }
+            });
+
+            if (completedSetsTotal === 0) {
+                showToast('⚠️ Check off at least 1 set before saving!');
+                return;
+            }
+
+            const bodyWeightVal = parseFloat(document.getElementById('inputBodyWeight').value) || null;
+            const cardioType = document.getElementById('inputCardioType').value;
+            const cardioMins = parseInt(document.getElementById('inputCardioMins').value, 10) || 0;
+            const notes = document.getElementById('inputSessionNotes').value.trim();
+            const durationSec = Math.floor((Date.now() - sessionStartTime) / 1000);
+
+            const sessionRecord = {
+                id: 'sess_' + Date.now(),
+                date: new Date().toISOString(),
+                dayId: day.id,
+                dayTitle: `${day.shortName}: ${day.title}`,
+                durationSec,
+                totalVolume: Math.round(totalVolume),
+                bodyWeight: bodyWeightVal,
+                cardio: cardioType !== 'None' ? { type: cardioType, mins: cardioMins } : null,
+                notes,
+                exercises: recordedExercises
+            };
+
+            appState.history.unshift(sessionRecord);
+
+            // Reset current day's draft checks while keeping previous weights ready for next week
+            appState.warmupChecked[dayId] = day.warmup.map(() => false);
+            appState.draftLogs[dayId] = day.exercises.map(ex => {
+                const prev = getPreviousExerciseSets(ex.name);
+                const count = ex.defaultSetCount || 3;
+                return Array.from({ length: count }, (_, idx) => ({
+                    weight: prev[idx] ? prev[idx].weight : '',
+                    reps: '',
+                    completed: false
+                }));
+            });
+
+            document.getElementById('inputCardioType').value = 'None';
+            document.getElementById('inputCardioMins').value = '';
+            document.getElementById('inputSessionNotes').value = '';
+            sessionStartTime = Date.now();
+
+            saveState();
+            renderActiveDay();
+            updatePhysiologyMetrics();
+            showToast('🎉 Workout saved to History & PRs updated!');
+            switchTab('progress');
+        }
+
+        function resetCurrentDayWorkout() {
+            const dayId = appState.activeDayId;
+            const day = appState.routine[dayId];
+            appState.warmupChecked[dayId] = day.warmup.map(() => false);
+            appState.draftLogs[dayId] = day.exercises.map(ex => {
+                const count = ex.defaultSetCount || 3;
+                return Array.from({ length: count }, () => ({ weight: '', reps: '', completed: false }));
+            });
+            saveState();
+            renderActiveDay();
+            showToast('Cleared current session inputs');
+        }
+
+        // ==================== CUSTOM EXERCISE ADD / EDIT / DELETE ====================
+        function openAddExerciseModal() {
+            document.getElementById('newExName').value = '';
+            document.getElementById('newExSets').value = '3';
+            document.getElementById('newExReps').value = '10-12';
+            document.getElementById('newExRest').value = '60';
+            document.getElementById('newExNotes').value = '';
+            document.getElementById('addExerciseModal').classList.remove('hidden');
+        }
+
+        function closeAddExerciseModal() {
+            document.getElementById('addExerciseModal').classList.add('hidden');
+        }
+
+        function confirmAddExercise() {
+            const name = document.getElementById('newExName').value.trim();
+            if (!name) {
+                showToast('Please enter an exercise name');
+                return;
+            }
+            const setCount = Math.max(1, parseInt(document.getElementById('newExSets').value, 10) || 3);
+            const targetReps = document.getElementById('newExReps').value.trim() || '10-12';
+            const restSec = Math.max(15, parseInt(document.getElementById('newExRest').value, 10) || 60);
+            const notes = document.getElementById('newExNotes').value.trim();
+
+            const dayId = appState.activeDayId;
+            appState.routine[dayId].exercises.push({
+                name,
+                targetSets: String(setCount),
+                defaultSetCount: setCount,
+                targetReps,
+                restSec,
+                notes
+            });
+
+            appState.draftLogs[dayId].push(
+                Array.from({ length: setCount }, () => ({ weight: '', reps: '', completed: false }))
+            );
+
+            saveState();
+            closeAddExerciseModal();
+            renderActiveDay();
+            showToast(`Added "${name}"`);
+        }
+
+        function openEditExerciseModal(exIdx) {
+            const dayId = appState.activeDayId;
+            const ex = appState.routine[dayId].exercises[exIdx];
+            document.getElementById('editExIndex').value = exIdx;
+            document.getElementById('editExName').value = ex.name;
+            document.getElementById('editExTargetSets').value = ex.targetSets;
+            document.getElementById('editExTargetReps').value = ex.targetReps;
+            document.getElementById('editExRest').value = ex.restSec;
+            document.getElementById('editExNotes').value = ex.notes || '';
+            document.getElementById('editExerciseModal').classList.remove('hidden');
+        }
+
+        function closeEditExerciseModal() {
+            document.getElementById('editExerciseModal').classList.add('hidden');
+        }
+
+        function saveEditedExercise() {
+            const dayId = appState.activeDayId;
+            const exIdx = parseInt(document.getElementById('editExIndex').value, 10);
+            const ex = appState.routine[dayId].exercises[exIdx];
+
+            const newName = document.getElementById('editExName').value.trim();
+            if (newName) ex.name = newName;
+            ex.targetSets = document.getElementById('editExTargetSets').value.trim() || ex.targetSets;
+            ex.targetReps = document.getElementById('editExTargetReps').value.trim() || ex.targetReps;
+            ex.restSec = parseInt(document.getElementById('editExRest').value, 10) || ex.restSec;
+            ex.notes = document.getElementById('editExNotes').value.trim();
+
+            saveState();
+            closeEditExerciseModal();
+            renderExercises();
+            showToast('Exercise updated');
+        }
+
+        function deleteExerciseFromRoutine() {
+            const dayId = appState.activeDayId;
+            const exIdx = parseInt(document.getElementById('editExIndex').value, 10);
+            if (appState.routine[dayId].exercises.length <= 1) {
+                showToast('Cannot delete the last exercise in a day');
+                return;
+            }
+            appState.routine[dayId].exercises.splice(exIdx, 1);
+            appState.draftLogs[dayId].splice(exIdx, 1);
+            saveState();
+            closeEditExerciseModal();
+            renderActiveDay();
+            showToast('Exercise removed');
+        }
+
+        // ==================== HISTORY VIEW ====================
+        function renderHistoryView() {
+            const container = document.getElementById('historyListContainer');
+            document.getElementById('historyCountBadge').textContent = `${appState.history.length} Session${appState.history.length === 1 ? '' : 's'}`;
+
+            if (appState.history.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-3xl">🏋️</p>
+                        <h3 class="text-base font-bold text-white">No Workouts Logged Yet</h3>
+                        <p class="text-xs text-slate-400 max-w-xs mx-auto">Complete your sets in the Workout tab and tap "Save Completed Workout" to build your log.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            appState.history.forEach((sess, idx) => {
+                const dateObj = new Date(sess.date);
+                const dateStr = dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+                const mins = Math.max(1, Math.round((sess.durationSec || 0) / 60));
+
+                const exListHTML = sess.exercises.map(ex => {
+                    const setsStr = ex.sets.map(s => `${s.weight}kg×${s.reps}`).join(', ');
+                    return `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs py-1.5 border-b border-slate-800/60 last:border-0 gap-1">
+                            <span class="font-bold text-slate-200">${ex.name}</span>
+                            <span class="font-mono text-slate-400">${setsStr}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3';
+                card.innerHTML = `
+        // ==================== PROGRESS, TRANSFORMATION TIMELINE & PRs VIEW ====================
+        function renderProgressView() {
+            const p = appState.profile;
+            const stats = computeHealthAnalytics();
+
+            // 1. Render Transformation Timeline Card
+            const timelineCard = document.getElementById('transformationTrackerCard');
+            if (p.completed && stats) {
+                const startDate = new Date(p.startDate || Date.now());
+                const now = new Date();
+                const elapsedDays = Math.max(0, Math.floor((now - startDate) / (1000 * 60 * 60 * 24)));
+                const totalDays = (p.targetWeeks || 12) * 7;
+                const pctTime = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
+                const weeksLeft = Math.max(0, Math.ceil((totalDays - elapsedDays) / 7));
+
+                document.getElementById('weightGoalPill').textContent = `Target: ${stats.targetWt} kg`;
+
+                timelineCard.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Transformation Countdown</span>
+                            <h3 class="text-base font-extrabold text-white">${p.physiqueGoal.split('(')[0].trim()}</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-mono font-bold text-amber-400">
+                            ${weeksLeft} Weeks Remaining
+                        </span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono text-slate-400">
+                            <span>Start: ${p.currentWeightKg} kg</span>
+                            <span>Current: <strong class="text-white">${stats.weight} kg</strong></span>
+                            <span>Goal: <strong class="text-emerald-400">${stats.targetWt} kg</strong></span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: ${Math.max(4, pctTime)}%"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Day ${elapsedDays + 1} of ${totalDays} (${pctTime}% of ${p.targetWeeks}-week plan elapsed)</p>
+                    </div>
+                `;
+            } else {
+                timelineCard.innerHTML = `
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white">Set Your Physique Goal & Timeline</h3>
+                            <p class="text-xs text-slate-400">Add your height, current weight, target weight & weeks to unlock your transformation countdown.</p>
+                        </div>
+                        <button onclick="switchTab('profile')" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shrink-0">Setup Now</button>
+                    </div>
+                `;
+            }
+
+            // 2. Compute PRs & Populate Exercise Dropdown
+            const prMap = {};
+            const allExerciseNames = new Set();
+
+            Object.values(appState.routine).forEach(day => {
+                day.exercises.forEach(ex => allExerciseNames.add(ex.name));
+            });
+
+            appState.history.forEach(sess => {
+                sess.exercises.forEach(ex => {
+                    allExerciseNames.add(ex.name);
+                    ex.sets.forEach(s => {
+                        const w = parseFloat(s.weight) || 0;
+                        const r = parseInt(s.reps, 10) || 0;
+                        const e1rm = calculateEpley1RM(w, r);
+
+                        if (!prMap[ex.name]) {
+                            prMap[ex.name] = { maxWeight: 0, maxWeightReps: 0, best1RM: 0, date: sess.date };
+                        }
+                        if (w > prMap[ex.name].maxWeight || (w === prMap[ex.name].maxWeight && r > prMap[ex.name].maxWeightReps)) {
+                            prMap[ex.name].maxWeight = w;
+                            prMap[ex.name].maxWeightReps = r;
+                            prMap[ex.name].date = sess.date;
+                        }
+                        if (e1rm > prMap[ex.name].best1RM) {
+                            prMap[ex.name].best1RM = e1rm;
+                        }
+                    });
+                });
+            });
+
+            const select = document.getElementById('progressExerciseSelect');
+            const currentVal = select.value;
+            select.innerHTML = '';
+            Array.from(allExerciseNames).forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+            if (currentVal && allExerciseNames.has(currentVal)) {
+                select.value = currentVal;
+            }
+
+            // 3. Render PR Cards
+            const prContainer = document.getElementById('prGridContainer');
+            prContainer.innerHTML = '';
+            const prEntries = Object.entries(prMap).filter(([_, data]) => data.maxWeight > 0);
+
+            if (prEntries.length === 0) {
+                prContainer.innerHTML = `
+                    <div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">
+                        Log your first workout to automatically unlock your Personal Records wall!
+                    </div>
+                `;
+            } else {
+                prEntries.forEach(([name, data]) => {
+                    const dStr = new Date(data.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between';
+                    card.innerHTML = `
+                        <div>
+                            <p class="text-xs font-bold text-white">${name}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Est. 1RM: <span class="text-emerald-400 font-mono font-bold">${data.best1RM} kg</span> • ${dStr}</p>
+                        </div>
+                        <div class="text-right bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl">
+                            <p class="text-sm font-mono font-extrabold text-amber-400">${data.maxWeight} kg</p>
+                            <p class="text-[10px] font-mono text-slate-400">${data.maxWeightReps} reps</p>
+                        </div>
+                    `;
+                    prContainer.appendChild(card);
+                });
+            }
+
+            renderInlineSvgCharts();
+        }
+
+        function renderInlineSvgCharts() {
+            const chronological = [...appState.history].reverse();
+
+            // A. Body Weight SVG Chart
+            const bwPoints = [];
+            if (appState.profile.currentWeightKg) {
+                bwPoints.push({ label: 'Start', val: parseFloat(appState.profile.currentWeightKg) });
+            }
+            chronological.forEach(sess => {
+                if (sess.bodyWeight) {
+                    bwPoints.push({
+                        label: new Date(sess.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                        val: parseFloat(sess.bodyWeight)
+                    });
+                }
+            });
+
+            const bwContainer = document.getElementById('bodyWeightSvgContainer');
+            if (bwPoints.length === 0) {
+                bwContainer.innerHTML = `<p class="text-xs text-slate-500">Log your body weight in Profile or after workouts to view your weight trend.</p>`;
+            } else {
+                bwContainer.innerHTML = buildSvgLineChart(bwPoints, '#38bdf8', appState.profile.targetWeightKg);
+            }
+
+            // B. Exercise Top Weight SVG Chart
+            const selectedEx = document.getElementById('progressExerciseSelect').value;
+            const exPoints = [];
+            chronological.forEach(sess => {
+                const found = sess.exercises.find(e => e.name === selectedEx);
+                if (found && found.sets.length > 0) {
+                    let topW = 0;
+                    found.sets.forEach(s => { if (s.weight > topW) topW = s.weight; });
+                    exPoints.push({
+                        label: new Date(sess.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                        val: topW
+                    });
+                }
+            });
+
+            const exContainer = document.getElementById('exerciseSvgContainer');
+            if (exPoints.length === 0) {
+                exContainer.innerHTML = `<p class="text-xs text-slate-500">No logged sets yet for ${escapeHtml(selectedEx || 'this lift')}.</p>`;
+            } else {
+                exContainer.innerHTML = buildSvgLineChart(exPoints, '#10b981', null);
+            }
+        }
+
+        function buildSvgLineChart(points, strokeColor, targetLineVal) {
+            const w = 520;
+            const h = 150;
+            const padX = 36;
+            const padY = 22;
+
+            const values = points.map(p => p.val);
+            if (targetLineVal) values.push(parseFloat(targetLineVal));
+
+            let minVal = Math.min(...values);
+            let maxVal = Math.max(...values);
+            if (minVal === maxVal) { minVal -= 2; maxVal += 2; }
+            const range = maxVal - minVal;
+
+            const getY = v => padY + ((maxVal - v) / range) * (h - padY * 2);
+            const getX = i => points.length === 1 ? w / 2 : padX + (i / (points.length - 1)) * (w - padX * 2);
+
+            let targetSvg = '';
+            if (targetLineVal) {
+                const ty = getY(parseFloat(targetLineVal));
+                targetSvg = `
+                    <line x1="${padX}" y1="${ty}" x2="${w - padX}" y2="${ty}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5,5" />
+                    <text x="${w - padX}" y="${ty - 5}" fill="#10b981" font-size="10" font-family="monospace" text-anchor="end">Goal: ${targetLineVal}kg</text>
+                `;
+            }
+
+            const coords = points.map((p, i) => `${getX(i)},${getY(p.val)}`).join(' ');
+            const circles = points.map((p, i) => {
+                const cx = getX(i);
+                const cy = getY(p.val);
+                return `
+                    <circle cx="${cx}" cy="${cy}" r="4.5" fill="${strokeColor}" stroke="#090d16" stroke-width="2" />
+                    <text x="${cx}" y="${cy - 8}" fill="#f8fafc" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">${p.val}</text>
+                    <text x="${cx}" y="${h - 4}" fill="#64748b" font-size="9" font-family="sans-serif" text-anchor="middle">${p.label}</text>
+                `;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+                    <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="#1e293b" stroke-width="1" />
+                    <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#1e293b" stroke-width="1" />
+                    ${targetSvg}
+                    ${points.length > 1 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />` : ''}
+                    ${circles}
+                </svg>
+            `;
+        }
+
+        // ==================== BACKUP & RESTORE ====================
+        function openBackupModal() {
+            document.getElementById('backupModal').classList.remove('hidden');
+        }
+        function closeBackupModal() {
+            document.getElementById('backupModal').classList.add('hidden');
+        }
+
+        function exportDataJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fitiq-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('FitIQ backup JSON downloaded');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && imported.routine && Array.isArray(imported.history)) {
+                        appState = imported;
+                        saveState();
+                        ensureDraftStructure();
+                        renderDaySelector();
+                        renderActiveDay();
+                        closeBackupModal();
+                        showToast('✅ Backup restored successfully!');
+                    } else {
+                        showToast('❌ Invalid backup file format');
+                    }
+                } catch (err) {
+                    showToast('❌ Could not parse JSON file');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== TOAST HELPER ====================
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

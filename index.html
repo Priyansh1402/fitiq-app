@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="FitIQ" />
   <meta name="theme-color" content="#09090b" />
   <title>FitIQ — AI Workout & Physique Tracker</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Crect x='6' y='6' width='168' height='168' rx='36' fill='none' stroke='%23ff6b00' stroke-width='4' stroke-opacity='0.4'/%3E%3Cpath d='M54 46h72v20H76v18h38v20H76v32H54V46z' fill='%23ffffff'/%3E%3Cpath d='M92 122l18-24 14 14 22-34' fill='none' stroke='%23ff6b00' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Cpath d='M54 46h72v20H76v18h38v20H76v32H54V46z' fill='%23ffffff'/%3E%3Cpath d='M92 122l18-24 14 14 22-34' fill='none' stroke='%23ff6b00' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
@@ -1691,5 +1692,10 @@
     loadProfileUI();
     renderChat();
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 {
+  "id": "/fitiq-app/",
   "name": "FitIQ — AI Workout & Physique Tracker",
   "short_name": "FitIQ",
   "description": "AI-powered Gym & Home Workout Tracker with BMI, Macros, and Recovery.",
@@ -10,9 +11,15 @@
   "theme_color": "#ff6b00",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%2309090b'/%3E%3Crect x='18' y='18' width='476' height='476' rx='96' fill='none' stroke='%23ff6b00' stroke-width='12' stroke-opacity='0.45'/%3E%3Cpath d='M148 128h216v58H212v52h112v58H212v90h-64V128z' fill='%23ffffff'/%3E%3Cpath d='M256 346l54-72 42 42 66-102' fill='none' stroke='%23ff6b00' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

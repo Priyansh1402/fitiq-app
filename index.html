@@ -26,6 +26,7 @@
       --blue: #3b82f6;
       --purple: #a855f7;
       --red: #ef4444;
+      --yellow: #eab308;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -110,7 +111,6 @@
       color: #fff; border-color: transparent;
     }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
-    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px; }
     .btn-block { width: 100%; }
 
     /* Inputs */
@@ -121,7 +121,7 @@
       color: var(--text);
       border-radius: 10px;
       padding: 10px 11px;
-      font-size: 16px; /* Prevents iOS Safari auto-zoom */
+      font-size: 16px;
       font-family: inherit;
       outline: none;
     }
@@ -275,6 +275,12 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 
+    /* BMI Badge */
+    .bmi-badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+
     /* Modal */
     .modal-bg {
       display: none; position: fixed; inset: 0; z-index: 60;
@@ -336,7 +342,6 @@
   <main class="container">
     <!-- TAB 1: WORKOUT -->
     <section id="view-workout" class="view active">
-      <!-- PR Challenge Banner -->
       <div class="pr-banner" id="prBanner">
         <div>
           <div class="pr-badge">🔥 PR Challenge</div>
@@ -346,7 +351,6 @@
         <button class="btn btn-primary btn-sm" onclick="openImportModal()">+ Import</button>
       </div>
 
-      <!-- Program Selector -->
       <div class="card" style="padding:11px 12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
           <span style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">Training Program</span>
@@ -360,10 +364,8 @@
         </select>
       </div>
 
-      <!-- Day Tabs -->
       <div class="scroll-row" id="dayTabs" style="margin-bottom:10px;"></div>
 
-      <!-- Fast Muscle-Group Quick Workout -->
       <div class="scroll-row" style="margin-bottom:12px;">
         <button class="pill" onclick="startQuickWorkout('Chest')">⚡ Quick Chest</button>
         <button class="pill" onclick="startQuickWorkout('Back')">⚡ Quick Back</button>
@@ -373,7 +375,6 @@
         <button class="pill" onclick="startQuickWorkout('Core')">⚡ Quick Core</button>
       </div>
 
-      <!-- Session Stats -->
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-val orange" id="statSets">0 / 0</div>
@@ -389,7 +390,6 @@
         </div>
       </div>
 
-      <!-- Warm-Up Protocol -->
       <div class="card">
         <div class="card-header" style="margin-bottom:6px; cursor:pointer;" onclick="toggleWarmup()">
           <div>
@@ -401,15 +401,12 @@
         <div id="warmupList" style="display:none; margin-top:8px;"></div>
       </div>
 
-      <!-- Exercise List -->
       <div id="exerciseList"></div>
 
-      <!-- Add Custom Exercise -->
       <button class="btn btn-block" style="margin-bottom:12px; border-style:dashed;" onclick="openAddExerciseModal()">
         + Add Custom Exercise
       </button>
 
-      <!-- Post-Workout Metrics & Save -->
       <div class="card">
         <div class="card-title" style="margin-bottom:10px;">Body Metrics, Cardio & Notes</div>
         <div class="grid-3">
@@ -494,14 +491,15 @@
           <button class="btn btn-sm" onclick="switchTab('profile')">API Key</button>
         </div>
         <div class="scroll-row" style="margin-bottom:10px;">
-          <button class="pill" onclick="sendQuickAI('Give me a personalized daily diet and macro plan based on my profile.')">Diet & Macros</button>
+          <button class="pill" onclick="suggestBMIExercises()">BMI Workout Plan</button>
+          <button class="pill" onclick="sendQuickAI('Give me a personalized daily diet and macro plan based on my profile and BMI.')">Diet & Macros</button>
           <button class="pill" onclick="sendQuickAI('Am I on track for my physique goal timeline?')">Timeline Check</button>
           <button class="pill" onclick="sendQuickAI('Analyze my workout history and suggest my next progressive overload targets.')">PR Analysis</button>
           <button class="pill" onclick="sendQuickAI('Give me injury-safe alternatives for heavy squats and overhead press.')">Safe Swaps</button>
         </div>
         <div class="chat-box" id="chatBox"></div>
         <div style="display:flex; gap:7px;">
-          <input type="text" id="aiInput" placeholder="Ask about workouts, macros, recovery..." onkeydown="if(event.key==='Enter')sendAI()" />
+          <input type="text" id="aiInput" placeholder="Ask about workouts, BMI, macros, recovery..." onkeydown="if(event.key==='Enter')sendAI()" />
           <button class="btn btn-primary" onclick="sendAI()">Send</button>
         </div>
       </div>
@@ -521,20 +519,43 @@
             <input type="number" id="profAge" placeholder="28" />
           </div>
         </div>
-        <div class="grid-3">
+
+        <!-- Dual Height Inputs (CM & Inches) -->
+        <div class="grid-2">
           <div>
             <label>Height (cm)</label>
-            <input type="number" id="profHeight" placeholder="175" />
+            <input type="number" step="0.1" id="profHeightCm" placeholder="175" oninput="syncHeightFromCm()" />
           </div>
           <div>
-            <label>Current (kg)</label>
-            <input type="number" step="0.1" id="profWeight" placeholder="76" />
-          </div>
-          <div>
-            <label>Target (kg)</label>
-            <input type="number" step="0.1" id="profTarget" placeholder="70" />
+            <label>Height (inches)</label>
+            <input type="number" step="0.1" id="profHeightIn" placeholder="68.9" oninput="syncHeightFromIn()" />
           </div>
         </div>
+
+        <!-- Dual Current Weight Inputs (KG & LBS) -->
+        <div class="grid-2">
+          <div>
+            <label>Current Weight (kg)</label>
+            <input type="number" step="0.1" id="profWeightKg" placeholder="75" oninput="syncWeightFromKg()" />
+          </div>
+          <div>
+            <label>Current Weight (lbs)</label>
+            <input type="number" step="0.1" id="profWeightLbs" placeholder="165.3" oninput="syncWeightFromLbs()" />
+          </div>
+        </div>
+
+        <!-- Dual Target Weight Inputs (KG & LBS) -->
+        <div class="grid-2">
+          <div>
+            <label>Target Weight (kg)</label>
+            <input type="number" step="0.1" id="profTargetKg" placeholder="70" oninput="syncTargetFromKg()" />
+          </div>
+          <div>
+            <label>Target Weight (lbs)</label>
+            <input type="number" step="0.1" id="profTargetLbs" placeholder="154.3" oninput="syncTargetFromLbs()" />
+          </div>
+        </div>
+
         <div class="grid-2">
           <div>
             <label>Goal</label>
@@ -573,7 +594,27 @@
           <label>Injuries / Limitations</label>
           <input type="text" id="profInjuries" placeholder="e.g. Lower back, shoulder, none" />
         </div>
-        <button class="btn btn-primary btn-block" onclick="saveProfile()">Save Profile & Recalculate Macros</button>
+        <button class="btn btn-primary btn-block" onclick="saveProfile()">Save Profile & Recalculate BMI / Macros</button>
+      </div>
+
+      <!-- Live BMI Analysis & AI Exercise Suggestion -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">BMI Analysis</div>
+            <div class="card-sub">Used by AI Coach to tailor your exercises</div>
+          </div>
+          <span class="bmi-badge" id="bmiCategoryBadge">—</span>
+        </div>
+        <div style="display:flex; align-items:baseline; gap:10px; margin-bottom:8px;">
+          <span style="font-size:32px; font-weight:800; color:var(--orange-bright);" id="bmiValue">—</span>
+          <span style="font-size:12px; color:var(--muted);" id="bmiHealthyRange">Healthy range: 18.5 – 24.9</span>
+        </div>
+        <div class="bar-track" style="margin-bottom:10px;">
+          <div class="bar-fill" id="bmiBarFill" style="width:0%; background:var(--orange);"></div>
+        </div>
+        <p id="bmiTipText" style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.45;"></p>
+        <button class="btn btn-primary btn-block" onclick="suggestBMIExercises()">✨ Ask AI to Suggest Exercises for My BMI</button>
       </div>
 
       <!-- Calculated Macros -->
@@ -719,6 +760,8 @@
 
   <script>
     const STORAGE_KEY = 'fitiq_v3_data';
+    const CM_PER_IN = 2.54;
+    const LBS_PER_KG = 2.20462;
 
     const EXERCISE_LIB = [
       { name: 'Barbell Bench Press', muscle: 'Chest', eq: 'Barbell', cue: 'Retract shoulder blades, arch slightly, lower bar to mid-chest under control, drive feet into floor.' },
@@ -887,7 +930,7 @@
         prs: {},
         profile: { name: '', age: 28, height: 175, weight: 75, target: 70, goal: 'Aesthetic Hypertrophy', weeks: 12, diet: 'Vegetarian', activity: '1.55', injuries: '' },
         geminiKey: '',
-        chat: [{ role: 'ai', text: 'Welcome to FitIQ AI Coach! Set your profile for exact calories & macros, or ask me anything about workouts, progressive overload, or recovery.' }]
+        chat: [{ role: 'ai', text: 'Welcome to FitIQ AI Coach! Set your height (cm/in) and weight (kg/lbs) in Profile to see your BMI, calories & macros—then tap "BMI Workout Plan" for tailored exercises.' }]
       };
     }
 
@@ -955,9 +998,7 @@
       renderWorkout();
     }
 
-    function getCurrentDayKey() {
-      return `${state.program}_${state.mode}_${state.dayIndex}`;
-    }
+    function getCurrentDayKey() { return `${state.program}_${state.mode}_${state.dayIndex}`; }
 
     function getActiveExercises() {
       if (quickWorkout) return quickWorkout.items;
@@ -979,10 +1020,7 @@
 
     function startQuickWorkout(muscle) {
       const pool = EXERCISE_LIB.filter(e => e.muscle === muscle).slice(0, 4);
-      quickWorkout = {
-        name: `Quick ${muscle}`,
-        items: pool.map(e => ex(e.name, e.muscle, 3, '10-12', 60))
-      };
+      quickWorkout = { name: `Quick ${muscle}`, items: pool.map(e => ex(e.name, e.muscle, 3, '10-12', 60)) };
       renderWorkout();
       showToast(`Quick ${muscle} workout loaded!`);
     }
@@ -1049,7 +1087,7 @@
           }
           return `
             <div class="set-grid">
-              <button class="set-type ${s.type}" onclick="cycleSetType(${exIdx},${sIdx})" title="Tap to cycle N/W/D/S">${s.type}</button>
+              <button class="set-type ${s.type}" onclick="cycleSetType(${exIdx},${sIdx})">${s.type}</button>
               <div class="prev-text">${prevStr}</div>
               <input class="set-input" type="number" step="0.5" placeholder="kg" value="${s.weight}" onchange="updateSet(${exIdx},${sIdx},'weight',this.value)" />
               <input class="set-input" type="number" placeholder="${item.reps}" value="${s.reps}" onchange="updateSet(${exIdx},${sIdx},'reps',this.value)" />
@@ -1297,11 +1335,8 @@
         const clean = line.replace(/^[-*•\d.]+\s*/, '').trim();
         if (!clean) return;
         const m = clean.match(/^(.*?)\s+(\d+)\s*[xX×]\s*([\d-]+)/);
-        if (m) {
-          targetArr.push(ex(m[1].trim(), 'Chest', Number(m[2]) || 3, m[3], 90));
-        } else {
-          targetArr.push(ex(clean, 'Chest', 3, '10-12', 60));
-        }
+        if (m) targetArr.push(ex(m[1].trim(), 'Chest', Number(m[2]) || 3, m[3], 90));
+        else targetArr.push(ex(clean, 'Chest', 3, '10-12', 60));
         added++;
       });
       return added;
@@ -1355,7 +1390,6 @@
         `;
       }).join('');
 
-      // Weight SVG Chart
       const pts = state.history.filter(h => h.weight).slice(0, 12).reverse().map(h => h.weight);
       const chart = document.getElementById('weightChart');
       if (pts.length < 2) {
@@ -1378,7 +1412,6 @@
         </svg>`;
       }
 
-      // PR List
       const prs = Object.entries(state.prs);
       document.getElementById('prList').innerHTML = prs.length ? prs.map(([n, p]) => `
         <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
@@ -1387,7 +1420,6 @@
         </div>
       `).join('') : `<div style="font-size:12px;color:var(--muted);">No PRs logged yet.</div>`;
 
-      // History
       document.getElementById('historyList').innerHTML = state.history.slice(0, 10).map(h => `
         <div style="padding:8px 0;border-bottom:1px solid var(--border);">
           <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
@@ -1401,38 +1433,147 @@
       `).join('') || `<div style="font-size:12px;color:var(--muted);">No saved workouts yet.</div>`;
     }
 
+    // Dual Unit Sync Functions
+    function syncHeightFromCm() {
+      const cm = parseFloat(document.getElementById('profHeightCm').value);
+      if (!isNaN(cm) && cm > 0) {
+        document.getElementById('profHeightIn').value = (cm / CM_PER_IN).toFixed(1);
+        updateLiveBMI(cm, parseFloat(document.getElementById('profWeightKg').value));
+      }
+    }
+    function syncHeightFromIn() {
+      const inch = parseFloat(document.getElementById('profHeightIn').value);
+      if (!isNaN(inch) && inch > 0) {
+        const cm = inch * CM_PER_IN;
+        document.getElementById('profHeightCm').value = cm.toFixed(1);
+        updateLiveBMI(cm, parseFloat(document.getElementById('profWeightKg').value));
+      }
+    }
+    function syncWeightFromKg() {
+      const kg = parseFloat(document.getElementById('profWeightKg').value);
+      if (!isNaN(kg) && kg > 0) {
+        document.getElementById('profWeightLbs').value = (kg * LBS_PER_KG).toFixed(1);
+        updateLiveBMI(parseFloat(document.getElementById('profHeightCm').value), kg);
+      }
+    }
+    function syncWeightFromLbs() {
+      const lbs = parseFloat(document.getElementById('profWeightLbs').value);
+      if (!isNaN(lbs) && lbs > 0) {
+        const kg = lbs / LBS_PER_KG;
+        document.getElementById('profWeightKg').value = kg.toFixed(1);
+        updateLiveBMI(parseFloat(document.getElementById('profHeightCm').value), kg);
+      }
+    }
+    function syncTargetFromKg() {
+      const kg = parseFloat(document.getElementById('profTargetKg').value);
+      if (!isNaN(kg) && kg > 0) {
+        document.getElementById('profTargetLbs').value = (kg * LBS_PER_KG).toFixed(1);
+      }
+    }
+    function syncTargetFromLbs() {
+      const lbs = parseFloat(document.getElementById('profTargetLbs').value);
+      if (!isNaN(lbs) && lbs > 0) {
+        document.getElementById('profTargetKg').value = (lbs / LBS_PER_KG).toFixed(1);
+      }
+    }
+
+    function getBMIInfo(heightCm, weightKg) {
+      if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return null;
+      const hm = heightCm / 100;
+      const bmi = weightKg / (hm * hm);
+      if (bmi < 18.5) {
+        return {
+          val: bmi.toFixed(1), cat: 'Underweight', color: 'var(--blue)', bg: 'rgba(59,130,246,0.18)',
+          tip: 'Focus on progressive overload compound lifts, moderate cardio, and a steady calorie surplus with high protein.'
+        };
+      } else if (bmi < 25) {
+        return {
+          val: bmi.toFixed(1), cat: 'Normal', color: 'var(--green)', bg: 'rgba(34,197,94,0.18)',
+          tip: 'Great baseline! Balanced hypertrophy and strength training with body recomposition or lean bulk works well.'
+        };
+      } else if (bmi < 30) {
+        return {
+          val: bmi.toFixed(1), cat: 'Overweight', color: 'var(--yellow)', bg: 'rgba(234,179,8,0.18)',
+          tip: 'Combine resistance training (to preserve muscle) with regular incline walking or cycling in a moderate calorie deficit.'
+        };
+      } else {
+        return {
+          val: bmi.toFixed(1), cat: 'Obese', color: 'var(--red)', bg: 'rgba(239,68,68,0.18)',
+          tip: 'Prioritize joint-friendly low-impact cardio (walking, cycling) and machine/cable resistance exercises with controlled tempo.'
+        };
+      }
+    }
+
+    function updateLiveBMI(heightCm, weightKg) {
+      const info = getBMIInfo(heightCm, weightKg);
+      const valEl = document.getElementById('bmiValue');
+      const badgeEl = document.getElementById('bmiCategoryBadge');
+      const fillEl = document.getElementById('bmiBarFill');
+      const tipEl = document.getElementById('bmiTipText');
+
+      if (!info) {
+        valEl.textContent = '—';
+        badgeEl.textContent = '—';
+        fillEl.style.width = '0%';
+        tipEl.textContent = 'Enter your height and weight above to calculate BMI.';
+        return;
+      }
+
+      valEl.textContent = info.val;
+      badgeEl.textContent = info.cat;
+      badgeEl.style.color = info.color;
+      badgeEl.style.background = info.bg;
+      const pct = Math.min(100, Math.max(10, ((Number(info.val) - 14) / 24) * 100));
+      fillEl.style.width = `${pct}%`;
+      fillEl.style.background = info.color;
+      tipEl.textContent = info.tip;
+    }
+
     // Profile & Macros
     function loadProfileUI() {
       const p = state.profile;
       document.getElementById('profName').value = p.name || '';
       document.getElementById('profAge').value = p.age || 28;
-      document.getElementById('profHeight').value = p.height || 175;
-      document.getElementById('profWeight').value = p.weight || 75;
-      document.getElementById('profTarget').value = p.target || 70;
+      const hCm = p.height || 175;
+      const wKg = p.weight || 75;
+      const tKg = p.target || 70;
+      document.getElementById('profHeightCm').value = hCm;
+      document.getElementById('profHeightIn').value = (hCm / CM_PER_IN).toFixed(1);
+      document.getElementById('profWeightKg').value = wKg;
+      document.getElementById('profWeightLbs').value = (wKg * LBS_PER_KG).toFixed(1);
+      document.getElementById('profTargetKg').value = tKg;
+      document.getElementById('profTargetLbs').value = (tKg * LBS_PER_KG).toFixed(1);
       document.getElementById('profGoal').value = p.goal || 'Aesthetic Hypertrophy';
       document.getElementById('profWeeks').value = p.weeks || 12;
       document.getElementById('profDiet').value = p.diet || 'Vegetarian';
       document.getElementById('profActivity').value = p.activity || '1.55';
       document.getElementById('profInjuries').value = p.injuries || '';
       document.getElementById('geminiKey').value = state.geminiKey || '';
+      updateLiveBMI(hCm, wKg);
       updateMacros();
       document.getElementById('aiStatusLabel').textContent = state.geminiKey ? 'Live Gemini AI Connected' : 'Smart Offline Coach Ready';
     }
 
     function saveProfile() {
+      const hCm = Number(document.getElementById('profHeightCm').value) || 175;
+      const wKg = Number(document.getElementById('profWeightKg').value) || 75;
+      const tKg = Number(document.getElementById('profTargetKg').value) || 70;
       state.profile = {
         name: document.getElementById('profName').value.trim(),
         age: Number(document.getElementById('profAge').value) || 28,
-        height: Number(document.getElementById('profHeight').value) || 175,
-        weight: Number(document.getElementById('profWeight').value) || 75,
-        target: Number(document.getElementById('profTarget').value) || 70,
+        height: hCm,
+        weight: wKg,
+        target: tKg,
         goal: document.getElementById('profGoal').value,
         weeks: Number(document.getElementById('profWeeks').value) || 12,
         diet: document.getElementById('profDiet').value,
         activity: document.getElementById('profActivity').value,
         injuries: document.getElementById('profInjuries').value.trim()
       };
-      saveState(); updateMacros(); showToast('Profile & macros updated!');
+      saveState();
+      updateLiveBMI(hCm, wKg);
+      updateMacros();
+      showToast('Profile, BMI & macros updated!');
     }
 
     function updateMacros() {
@@ -1454,6 +1595,13 @@
       saveState(); loadProfileUI(); showToast('API key saved locally');
     }
 
+    function suggestBMIExercises() {
+      const info = getBMIInfo(state.profile.height, state.profile.weight);
+      const bmiText = info ? `BMI ${info.val} (${info.cat})` : 'my current body stats';
+      switchTab('ai');
+      sendQuickAI(`Based on my ${bmiText}, height ${state.profile.height} cm (${(state.profile.height / CM_PER_IN).toFixed(1)} in), weight ${state.profile.weight} kg (${(state.profile.weight * LBS_PER_KG).toFixed(1)} lbs), and goal "${state.profile.goal}", suggest the best exercises, sets, reps, and cardio plan for me.`);
+    }
+
     // AI Coach
     function renderChat() {
       const box = document.getElementById('chatBox');
@@ -1471,10 +1619,13 @@
       state.chat.push({ role: 'user', text: q });
       renderChat();
 
+      const info = getBMIInfo(state.profile.height, state.profile.weight);
+      const bmiCtx = info ? `${info.val} (${info.cat})` : 'unknown';
+
       let reply = '';
       if (state.geminiKey) {
         try {
-          const ctx = `You are FitIQ AI Coach. User Profile: ${JSON.stringify(state.profile)}. Recent Workouts: ${state.history.length}. PRs: ${JSON.stringify(state.prs)}. Give concise, practical Indian-friendly advice.`;
+          const ctx = `You are FitIQ AI Coach. User Profile: ${JSON.stringify(state.profile)}. BMI: ${bmiCtx}. Height in inches: ${(state.profile.height / CM_PER_IN).toFixed(1)}. Weight in lbs: ${(state.profile.weight * LBS_PER_KG).toFixed(1)}. Recent Workouts: ${state.history.length}. PRs: ${JSON.stringify(state.prs)}. Give concise, practical Indian-friendly advice tailored to their BMI and goal.`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${state.geminiKey}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: ctx + '\n\nUser: ' + q }] }] })
@@ -1487,13 +1638,26 @@
       if (!reply) {
         const p = state.profile;
         const pro = Math.round((p.weight || 75) * 1.8);
-        if (q.toLowerCase().includes('diet') || q.toLowerCase().includes('macro')) {
-          reply = `For your ${p.goal} goal (${p.diet}), aim for ~${pro}g protein daily:\n• Breakfast: Paneer bhurji / oats with whey\n• Lunch: Dal + 150g paneer/tofu + 2 rotis + salad\n• Post-workout: Whey protein + banana\n• Dinner: Soya chunks or paneer tikka + veggies`;
-        } else if (q.toLowerCase().includes('track') || q.toLowerCase().includes('timeline')) {
+        const ql = q.toLowerCase();
+        if (ql.includes('bmi') || ql.includes('suggest') || ql.includes('exercise')) {
+          if (info && info.cat === 'Underweight') {
+            reply = `BMI ${info.val} (Underweight) — Muscle Building Focus:\n• Barbell Bench Press / DB Press: 4×6–8\n• Barbell Back Squat or Goblet Squat: 4×8\n• Bent-Over Barbell Row: 4×8–10\n• Seated Overhead DB Press: 3×8–10\n• Cardio: Keep light (10–15 min walk, 2×/week) so you stay in a calorie surplus.`;
+          } else if (info && info.cat === 'Normal') {
+            reply = `BMI ${info.val} (Normal) — Hypertrophy & Strength:\n• Incline DB Press: 4×8–10\n• Lat Pulldown / Pull-Ups: 4×10–12\n• Romanian Deadlift (RDL): 3×8–10\n• Bulgarian Split Squat: 3×10/leg\n• Lateral Raises + Face Pulls: 3×12–15\n• Cardio: 15–20 min incline walk, 3×/week.`;
+          } else if (info && info.cat === 'Overweight') {
+            reply = `BMI ${info.val} (Overweight) — Lean Fat Loss & Muscle Retention:\n• Leg Press / Goblet Squat: 3×12\n• Seated Cable Row: 3×12\n• Incline DB Press: 3×10–12\n• Cable Tricep Pushdown + Hammer Curls: 3×12–15\n• Cardio: 20–30 min brisk incline walk or cycling after lifting.`;
+          } else if (info && info.cat === 'Obese') {
+            reply = `BMI ${info.val} (Obese) — Joint-Friendly Strength & Stamina:\n• Leg Press (controlled tempo): 3×12\n• Seated Cable Row: 3×12\n• Chest Press Machine / DB Floor Press: 3×12\n• Seated Leg Curl: 3×12–15\n• Cardio: Low-impact walking or stationary cycling 25–30 mins/day.`;
+          } else {
+            reply = `Enter your height and weight in the Profile tab so I can calculate your BMI and tailor exercises for you!`;
+          }
+        } else if (ql.includes('diet') || ql.includes('macro')) {
+          reply = `For your ${p.goal} goal (${p.diet}, BMI ${bmiCtx}), aim for ~${pro}g protein daily:\n• Breakfast: Paneer bhurji / oats with whey\n• Lunch: Dal + 150g paneer/tofu + 2 rotis + salad\n• Post-workout: Whey protein + banana\n• Dinner: Soya chunks or paneer tikka + veggies`;
+        } else if (ql.includes('track') || ql.includes('timeline')) {
           const diff = Math.abs((p.weight || 75) - (p.target || 70)).toFixed(1);
-          reply = `You have ${diff} kg to move over ${p.weeks} weeks (~${(diff / Math.max(1, p.weeks)).toFixed(2)} kg/week). Stay consistent with 4 workouts/week and hit your daily protein target.`;
+          reply = `You have ${diff} kg (${(diff * LBS_PER_KG).toFixed(1)} lbs) to move over ${p.weeks} weeks (~${(diff / Math.max(1, p.weeks)).toFixed(2)} kg/week). Current BMI: ${bmiCtx}.`;
         } else {
-          reply = `Stay focused on progressive overload: once you hit the top of your rep range with clean form, add 2.5 kg next session. Tip: Add a free Gemini API key in Profile for live custom AI coaching!`;
+          reply = `Current BMI: ${bmiCtx}. Stay focused on progressive overload: once you hit the top of your rep range with clean form, add 2.5 kg next session. Tip: Add a free Gemini API key in Profile for live custom AI coaching!`;
         }
       }
 
